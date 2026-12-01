@@ -21,7 +21,7 @@ export default function ResetPasswordPage() {
     setError("");
     setSuccess("");
 
-    if (!/^\\d{6,8}$/.test(token.trim())) {
+    if (!/^\d{6,8}$/.test(token.trim())) {
       setError("أدخل رمز التحقق الموجود في رسالة الاستعادة (6 إلى 8 أرقام).");
       return;
     }
@@ -65,7 +65,7 @@ export default function ResetPasswordPage() {
       <label>البريد الإلكتروني</label>
       <div className="field-wrap"><Mail size={17}/><input type="email" autoComplete="email" required value={email} onChange={e=>setEmail(e.target.value)} placeholder="name@example.com"/></div>
       <label>رمز التحقق من رسالة البريد</label>
-      <div className="field-wrap"><KeyRound size={17}/><input type="text" inputMode="numeric" autoComplete="one-time-code" maxLength={8} required value={token} onChange={e=>setToken(e.target.value.replace(/\\D/g, "").slice(0, 8))} placeholder="أدخل الرمز الرقمي"/></div>
+      <div className="field-wrap"><KeyRound size={17}/><input type="text" inputMode="numeric" autoComplete="one-time-code" maxLength={8} required value={token} onChange={e=>setToken(e.target.value.replace(/\D/g, "").slice(0, 8))} placeholder="أدخل الرمز الرقمي"/></div>
       <label>كلمة المرور الجديدة</label>
       <div className="field-wrap"><LockKeyhole size={17}/><input type="password" autoComplete="new-password" minLength={8} required value={password} onChange={e=>setPassword(e.target.value)} placeholder="8 أحرف على الأقل"/></div>
       <label>تأكيد كلمة المرور</label>

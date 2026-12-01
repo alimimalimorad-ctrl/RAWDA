@@ -89,6 +89,7 @@ export default function LoginPage() {
       {error && <div className="form-error">{error}</div>}{success && <div className="form-success">{success}</div>}
       <button className="primary-btn auth-submit" disabled={loading}>{loading ? "جارٍ التنفيذ..." : mode === "signup" ? "إنشاء الحساب" : mode === "link" ? "ربط الطفل بحسابي" : emailMode === "otp" ? "إرسال رابط الدخول" : "دخول إلى المنصة"}<ArrowLeft size={17}/></button>
     </form>
+    {mode === "login" && emailMode === "password" && <p className="auth-foot" style={{textAlign:"left"}}><Link href="/forgot-password">نسيت كلمة المرور؟</Link></p>}
     {mode === "login" && <><div className="auth-divider"><span>أو</span></div><Link className="secondary-link" href="/onboarding"><Sprout size={17}/> إعداد حضانة جديدة</Link></>}
     <p className="auth-foot">تسجيل ولي الأمر يتطلب ربط الحساب بالطفل والتحقق من موافقة الحضانة.</p>
   </section></main>;

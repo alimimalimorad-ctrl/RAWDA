@@ -65,13 +65,15 @@ export async function GET(request: NextRequest) {
       .limit(1)
       .maybeSingle();
 
-    const destination = searchParams.has("next")
-      ? safeNext
-      : membership?.role === "parent"
-        ? "/portal"
-        : membership
-          ? "/"
-          : "/onboarding";
+    const destination = rawType === "recovery" || requestedNext === "/reset-password"
+      ? "/reset-password"
+      : searchParams.has("next")
+        ? safeNext
+        : membership?.role === "parent"
+          ? "/portal"
+          : membership
+            ? "/"
+            : "/onboarding";
     response.headers.set("Location", new URL(destination, origin).toString());
   }
 

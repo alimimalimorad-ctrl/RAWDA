@@ -42,14 +42,25 @@ export default function PlatformParentApprovalsPage() {
     setAuthorized(true);
     const { data, error: queryError } = await supabase
       .from("parent_access_requests")
-      .select("id,user_id,email,status,created_at,profiles(full_name)")
+      .select("id,user_id,email,status,created_at")
       .order("created_at", { ascending: false })
       .limit(200);
     if (queryError) {
       setError("تعذر تحميل الطلبات. تحقق من تطبيق تحديث قاعدة البيانات.");
       setRows([]);
     } else {
-      setRows((data || []) as RequestRow[]);
+      // Load requests independently of the optional profile relationship. A
+      // PostgREST embedded-profile join must not hide the entire approval queue.
+      const requestRows = (data || []) as RequestRow[];
+      const userIds = [...new Set(requestRows.map((item) => item.user_id))];
+      const { data: profileRows } = userIds.length
+        ? await supabase.from("profiles").select("id,full_name").in("id", userIds)
+        : { data: [] };
+      const profileById = new Map((profileRows || []).map((profile) => [profile.id, profile.full_name]));
+      setRows(requestRows.map((item) => ({
+        ...item,
+        profiles: { full_name: profileById.get(item.user_id) || null },
+      })));
     }
     setLoading(false);
   }, [supabase]);

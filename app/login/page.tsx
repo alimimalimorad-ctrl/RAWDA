@@ -4,7 +4,7 @@ import { FormEvent, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
-import { LockKeyhole, Mail, ArrowLeft, Sprout, Chrome, UserRound, Baby } from "lucide-react";
+import { LockKeyhole, Mail, ArrowLeft, Sprout, Chrome, Baby } from "lucide-react";
 
 type Mode = "login" | "signup" | "link";
 type EmailMode = "password" | "otp";
@@ -15,7 +15,6 @@ export default function LoginPage() {
   const [emailMode, setEmailMode] = useState<EmailMode>("password");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [fullName, setFullName] = useState("");
   const [nurserySlug, setNurserySlug] = useState("");
   const [childCodes, setChildCodes] = useState("");
   const [error, setError] = useState("");
@@ -33,6 +32,12 @@ export default function LoginPage() {
     if (membership?.role === "parent") router.replace("/portal");
     else if (membership) router.replace("/");
     else {
+      const { data: accessRequest } = await supabase.from("parent_access_requests").select("status").eq("user_id", userId).maybeSingle();
+      if (accessRequest && accessRequest.status !== "approved") {
+        router.replace("/parent-access-pending");
+        router.refresh();
+        return;
+      }
       const { data: latestRequest } = await supabase.from("parent_link_requests").select("id,status").eq("parent_user_id", userId).order("created_at", { ascending: false }).limit(1).maybeSingle();
       if (latestRequest) router.replace("/parent-pending");
       else {
@@ -60,16 +65,13 @@ export default function LoginPage() {
         return;
       }
       if (mode === "signup") {
-        const redirectTo = `${window.location.origin}/auth/callback?next=${encodeURIComponent("/login?mode=link")}`;
+        const redirectTo = `${window.location.origin}/auth/callback?next=${encodeURIComponent("/parent-access-pending")}`;
         const { error: signUpError } = await supabase.auth.signInWithOtp({
           email,
-          options: {
-            data: { full_name: fullName.trim() },
-            emailRedirectTo: redirectTo,
-          },
+          options: { emailRedirectTo: redirectTo },
         });
         if (signUpError) throw signUpError;
-        setSuccess("أرسلنا رابط تأكيد ودخول إلى بريدك. افتح الرسالة واضغط الرابط، ثم أدخل معرّف الحضانة وأكواد أطفالك لإرسال طلب الربط. لا تحتاج إلى إنشاء كلمة مرور.");
+        setSuccess("أرسلنا رابط تأكيد إلى بريدك. بعد تأكيده سيُسجل طلب اعتماد حسابك لدى إدارة روضة المركزية.");
         return;
       }
       if (emailMode === "otp") {
@@ -91,7 +93,7 @@ export default function LoginPage() {
     try {
       const supabase = createClient();
       const requestedNext = new URLSearchParams(window.location.search).get("next");
-      const next = requestedNext || (mode === "signup" ? "/login?mode=link" : "/");
+      const next = requestedNext || (mode === "signup" ? "/parent-access-pending" : "/");
       const { error: oauthError } = await supabase.auth.signInWithOAuth({ provider: "google", options: { redirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(next)}` } });
       if (oauthError) throw oauthError;
     } catch (e) { setError(e instanceof Error ? e.message : "تعذر بدء الدخول باستخدام Google."); setLoading(false); }
@@ -104,7 +106,6 @@ export default function LoginPage() {
     {mode !== "link" && <button type="button" className="google-btn" disabled={loading} onClick={googleLogin}><Chrome size={18}/> المتابعة باستخدام Google</button>}
     {mode === "login" && <div className="email-mode"><button type="button" className={emailMode === "password" ? "active" : ""} onClick={()=>setEmailMode("password")}>كلمة المرور</button><button type="button" className={emailMode === "otp" ? "active" : ""} onClick={()=>setEmailMode("otp")}>رابط إلى البريد</button></div>}
     <form onSubmit={submit} className="auth-form">
-      {mode === "signup" && <><label>الاسم الكامل</label><div className="field-wrap"><UserRound size={17}/><input required value={fullName} onChange={e=>setFullName(e.target.value)} placeholder="الاسم الكامل"/></div></>}
       {mode !== "link" ? <><label>البريد الإلكتروني</label><div className="field-wrap"><Mail size={17}/><input type="email" autoComplete="email" required value={email} onChange={e=>setEmail(e.target.value)} placeholder="name@example.com"/></div>
       {mode === "login" && emailMode === "password" && <><label>كلمة المرور</label><div className="field-wrap"><LockKeyhole size={17}/><input type="password" autoComplete="current-password" required value={password} onChange={e=>setPassword(e.target.value)} placeholder="كلمة المرور"/></div></>}</> : <>
         <label>معرّف الحضانة</label><div className="field-wrap"><Sprout size={17}/><input required value={nurserySlug} onChange={e=>setNurserySlug(e.target.value)} placeholder="مثال: al-baraem-demo"/></div>
@@ -112,7 +113,7 @@ export default function LoginPage() {
         <p className="auth-foot">أدخل الأكواد مفصولة بفاصلة أو مسافة لإرسال طلب واحد إلى مدير الحضانة.</p>
       </>}
       {error && <div className="form-error">{error}</div>}{success && <div className="form-success">{success}</div>}
-      <button className="primary-btn auth-submit" disabled={loading}>{loading ? "جارٍ التنفيذ..." : mode === "signup" ? "إرسال رابط الدخول إلى بريدي" : mode === "link" ? "إرسال طلب ربط الأطفال" : emailMode === "otp" ? "إرسال رابط الدخول" : "دخول إلى المنصة"}<ArrowLeft size={17}/></button>
+      <button className="primary-btn auth-submit" disabled={loading}>{loading ? "جارٍ التنفيذ..." : mode === "signup" ? "إرسال رابط التحقق إلى بريدي" : mode === "link" ? "إرسال طلب ربط الأطفال" : emailMode === "otp" ? "إرسال رابط الدخول" : "دخول إلى المنصة"}<ArrowLeft size={17}/></button>
     </form>
     {mode === "login" && emailMode === "password" && <p className="auth-foot" style={{textAlign:"left"}}><Link href="/forgot-password">نسيت كلمة المرور؟</Link></p>}
     {mode === "login" && <><div className="auth-divider"><span>أو</span></div><Link className="secondary-link" href="/onboarding"><Sprout size={17}/> إعداد حضانة جديدة</Link></>}

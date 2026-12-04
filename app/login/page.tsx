@@ -46,6 +46,8 @@ export default function LoginPage() {
         const { error: linkError } = await supabase.rpc("link_children_by_codes", { nursery_slug_input: nurserySlug.trim().toLowerCase(), child_codes_input: codes });
         if (linkError) throw linkError;
         setSuccess("تم إرسال طلب ربط " + codes.length + " طفل/أطفال إلى مدير الحضانة. ستظهر بياناتهم بعد الموافقة.");
+        router.replace("/parent-pending");
+        router.refresh();
         return;
       }
       if (mode === "signup") {
@@ -56,6 +58,8 @@ export default function LoginPage() {
           const { error: requestError } = await supabase.rpc("link_children_by_codes", { nursery_slug_input: nurserySlug.trim().toLowerCase(), child_codes_input: codes });
           if (requestError) throw requestError;
           setSuccess("تم إنشاء الحساب وإرسال طلب ربط " + codes.length + " طفل/أطفال. انتظر موافقة مدير الحضانة قبل عرض البيانات.");
+          router.replace("/parent-pending");
+          router.refresh();
         } else {
           setSuccess("أرسلنا رسالة تأكيد إلى بريدك. أكّد البريد أولاً، ثم سجّل الدخول وافتح خيار «كود الطفل» لإرسال أكواد أطفالك.");
         }

@@ -185,7 +185,7 @@ export default function MediaPage() {
     if (selected && selected.size > MAX_BYTES) {
       setError("حجم الملف أكبر من الحد المسموح (50 ميجابايت).");
       setFile(null);
-    } else if (selected && !(selected.type.startsWith("image/") || selected.type.startsWith("video/"))) {
+    } else if (selected && !["image/jpeg","image/png","image/webp","image/gif","image/heic","image/heif","video/mp4","video/webm","video/quicktime"].includes(selected.type)) {
       setError("يمكن رفع الصور والفيديوهات فقط.");
       setFile(null);
     } else {

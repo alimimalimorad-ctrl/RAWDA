@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { LayoutDashboard, Users, GraduationCap, BookOpen, ChevronLeft, Baby, UserRoundCog, CalendarDays, Heart, Star, FileText, ClipboardList, LogOut, LoaderCircle, Images } from "lucide-react";
+import { LayoutDashboard, Users, GraduationCap, BookOpen, ChevronLeft, Baby, UserRoundCog, CalendarDays, Heart, Star, FileText, ClipboardList, LogOut, LoaderCircle, Images, ShieldCheck } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 
 export default function ManagementShell({ title, subtitle, children }: { title: string; subtitle: string; children: React.ReactNode }) {
@@ -30,7 +30,7 @@ export default function ManagementShell({ title, subtitle, children }: { title: 
     <Link className="nav-item" href="/classrooms"><GraduationCap size={18}/><span>الفصول</span></Link>
     <Link className="nav-item" href="/attendance"><CalendarDays size={18}/><span>الحضور والغياب</span></Link>
     <Link className="nav-item" href="/staff"><UserRoundCog size={18}/><span>المعلمات وأولياء الأمور</span></Link>
-    <Link className="nav-item" href="/parent-requests"><ClipboardList size={18}/><span>طلبات ربط ولي الأمر</span></Link>
+    <Link className="nav-item" href="/parent-requests"><ClipboardList size={18}/><span>طلبات ربط ولي الأمر</span></Link>\n    <Link className="nav-item" href="/platform-parent-approvals"><ShieldCheck size={18}/><span>اعتماد أولياء الأمور</span></Link>
     <Link className="nav-item" href="/media"><Images size={18}/><span>الصور والفيديوهات</span></Link>
     <Link className="nav-item" href="/curriculum"><BookOpen size={18}/><span>المناهج والكتب</span></Link>
     <Link className="nav-item" href="/assessments"><Star size={18}/><span>التقييمات</span></Link>

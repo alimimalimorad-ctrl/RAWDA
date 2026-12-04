@@ -24,6 +24,7 @@ export default function LoginPage() {
   useEffect(() => {
     const requestedMode = new URLSearchParams(window.location.search).get("mode");
     if (requestedMode === "link") setMode("link");
+    else if (requestedMode === "signup") setMode("signup");
   }, []);
 
   async function routeUser(userId: string) {

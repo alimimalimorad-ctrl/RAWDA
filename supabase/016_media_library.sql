@@ -35,6 +35,7 @@ create index if not exists idx_media_items_classroom_created
   where classroom_id is not null;
 
 alter table public.media_items enable row level security;
+grant select, insert, delete on public.media_items to authenticated;
 
 create or replace function public.can_view_media(
   target_tenant uuid,
@@ -72,7 +73,8 @@ as $$
       )
     )
     or (
-      target_classroom is not null
+      target_child is null
+      and target_classroom is not null
       and exists (
         select 1
         from public.enrollments e

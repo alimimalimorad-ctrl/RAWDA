@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.rawda.app",
+      "sha256_cert_fingerprints": [
+        "99:2A:45:B7:F0:CC:0D:AD:4E:74:D7:91:53:87:2C:D0:B7:FC:8C:70:9C:C4:BD:73:7E:2A:7E:33:D7:19:88:2A"
+      ]
+    }
+  }
+]

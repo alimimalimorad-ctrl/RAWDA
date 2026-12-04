@@ -25,7 +25,12 @@ export default function LoginPage() {
   async function routeUser(userId: string) {
     const supabase = createClient();
     const { data: membership } = await supabase.from("memberships").select("role").eq("user_id", userId).eq("is_active", true).order("created_at", { ascending: true }).limit(1).maybeSingle();
-    router.replace(membership?.role === "parent" ? "/portal" : membership ? "/" : "/onboarding");
+    if (membership?.role === "parent") router.replace("/portal");
+    else if (membership) router.replace("/");
+    else {
+      const { data: latestRequest } = await supabase.from("parent_link_requests").select("id,status").eq("parent_user_id", userId).order("created_at", { ascending: false }).limit(1).maybeSingle();
+      router.replace(latestRequest ? "/parent-pending" : "/onboarding");
+    }
     router.refresh();
   }
 

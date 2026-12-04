@@ -1,0 +1,5 @@
+import { redirect } from "next/navigation";
+
+export default function ParentRegisterPage() {
+  redirect("/login?mode=signup");
+}

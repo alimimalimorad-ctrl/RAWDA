@@ -117,7 +117,19 @@ export default function MediaPage() {
     setChildren(childRows);
 
     let roomRows: Classroom[] = [];
-    if (currentRole === "nursery_admin" || currentRole === "academic_supervisor" || currentRole === "platform_admin") {
+    if (currentRole === "parent" && childRows.length) {
+      const { data: enrollments, error: enrollmentsError } = await supabase
+        .from("enrollments")
+        .select("classroom_id, classrooms(id, name)")
+        .eq("tenant_id", membership.tenant_id)
+        .in("child_id", childRows.map((child) => child.id))
+        .eq("status", "active");
+      if (enrollmentsError) setError((old) => [old, enrollmentsError.message].filter(Boolean).join(" · "));
+      roomRows = Array.from(new Map((enrollments || []).map((row: any) => {
+        const classroom = Array.isArray(row.classrooms) ? row.classrooms[0] : row.classrooms;
+        return classroom ? [classroom.id, classroom as Classroom] : ["", null];
+      }).filter((entry: any) => entry[0])).values()) as Classroom[];
+    } else if (currentRole === "nursery_admin" || currentRole === "academic_supervisor" || currentRole === "platform_admin") {
       const { data, error: roomsError } = await supabase
         .from("classrooms")
         .select("id, name")
@@ -273,7 +285,7 @@ export default function MediaPage() {
     document.body.appendChild(anchor);
     anchor.click();
     anchor.remove();
-    URL.revokeObjectURL(url);
+    window.setTimeout(() => URL.revokeObjectURL(url), 1200);
     setBusyId("");
   }
 
@@ -374,6 +386,8 @@ export default function MediaPage() {
     </section>
     {isParent && <p className="portal-foot">تظهر هنا فقط الصور والفيديوهات المرتبطة بأطفالك أو بفصولهم، وفق موافقة الحضانة وصلاحيات حسابك.</p>}
   </>;
+
+  if (!role && loading) return <main className="portal-page"><section className="portal-content"><div className="panel empty-state">جارٍ التحقق من صلاحيات الحساب...</div></section></main>;
 
   if (isParent) return <main className="portal-page">
     <header className="portal-top"><Link href="/portal" className="brand"><span className="brand-mark">ر</span><span><b>روضة</b><small>RAWDA · بوابة الأسرة</small></span></Link><Link className="outline-btn" href="/portal">العودة لمتابعة الطفل</Link></header>

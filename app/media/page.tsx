@@ -125,10 +125,12 @@ export default function MediaPage() {
         .in("child_id", childRows.map((child) => child.id))
         .eq("status", "active");
       if (enrollmentsError) setError((old) => [old, enrollmentsError.message].filter(Boolean).join(" · "));
-      roomRows = Array.from(new Map((enrollments || []).map((row: any) => {
+      const uniqueRooms = new Map<string, Classroom>();
+      for (const row of enrollments || []) {
         const classroom = Array.isArray(row.classrooms) ? row.classrooms[0] : row.classrooms;
-        return classroom ? [classroom.id, classroom as Classroom] : ["", null];
-      }).filter((entry: any) => entry[0])).values()) as Classroom[];
+        if (classroom?.id) uniqueRooms.set(classroom.id, classroom as Classroom);
+      }
+      roomRows = Array.from(uniqueRooms.values());
     } else if (currentRole === "nursery_admin" || currentRole === "academic_supervisor" || currentRole === "platform_admin") {
       const { data, error: roomsError } = await supabase
         .from("classrooms")

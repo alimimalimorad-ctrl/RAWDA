@@ -48,7 +48,7 @@ stable
 security definer
 set search_path = public
 as $$
-  select
+  select auth.uid() is not null and (
     public.is_platform_admin()
     or public.has_tenant_role(
       target_tenant,
@@ -86,7 +86,8 @@ as $$
           and pc.parent_user_id = auth.uid()
           and pc.can_view_reports = true
       )
-    );
+    )
+  );
 $$;
 
 create or replace function public.can_upload_media(
@@ -100,7 +101,7 @@ stable
 security definer
 set search_path = public
 as $$
-  select
+  select auth.uid() is not null and (
     public.is_platform_admin()
     or public.has_tenant_role(
       target_tenant,
@@ -120,7 +121,8 @@ as $$
             and e.status = 'active'
         )
       )
-    );
+    )
+  );
 $$;
 
 create or replace function public.can_delete_media(
@@ -135,7 +137,7 @@ stable
 security definer
 set search_path = public
 as $$
-  select
+  select auth.uid() is not null and (
     public.is_platform_admin()
     or public.has_tenant_role(
       target_tenant,
@@ -144,7 +146,8 @@ as $$
     or (
       target_uploader = auth.uid()
       and public.can_upload_media(target_tenant, target_child, target_classroom)
-    );
+    )
+  );
 $$;
 
 revoke all on function public.can_view_media(uuid, uuid, uuid) from public;
@@ -212,6 +215,7 @@ with check (
     from public.media_items m
     where m.storage_path = storage.objects.name
       and m.uploaded_by = (select auth.uid())
+      and public.can_upload_media(m.tenant_id, m.child_id, m.classroom_id)
   )
 );
 

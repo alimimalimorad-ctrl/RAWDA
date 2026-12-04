@@ -1,0 +1,23 @@
+appId: com.rawda.app.desktop
+productName: روضة
+directories:
+  output: dist/windows
+files:
+  - desktop/main.cjs
+  - desktop/rawda.ico
+extraMetadata:
+  main: desktop/main.cjs
+win:
+  target:
+    - target: nsis
+      arch:
+        - x64
+  icon: desktop/rawda.ico
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: روضة
+  artifactName: RAWDA-Setup-${version}.${ext}

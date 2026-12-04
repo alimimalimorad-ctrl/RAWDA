@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Baby, GraduationCap, Users, CalendarCheck, BookOpen, Star, ClipboardList, RefreshCw, CheckCircle2 } from "lucide-react";
+import { Baby, GraduationCap, Users, CalendarCheck, BookOpen, Star, ClipboardList, RefreshCw, CheckCircle2, Copy } from "lucide-react";
 import ManagementShell from "@/components/management-shell";
 import { createClient } from "@/lib/supabase/client";
 
@@ -12,6 +12,8 @@ type Summary = { children:number; classrooms:number; teachers:number; attendance
 export default function Home() {
   const router=useRouter();
   const [name,setName]=useState("حضانتي");
+  const [nurserySlug,setNurserySlug]=useState("");
+  const [copied,setCopied]=useState(false);
   const [summary,setSummary]=useState<Summary>({children:0,classrooms:0,teachers:0,attendance:0});
   const [loading,setLoading]=useState(true),[error,setError]=useState(""),[role,setRole]=useState("");
 
@@ -28,7 +30,7 @@ export default function Home() {
       if(membership.role==="parent"){router.replace("/portal");return;}
       setRole(membership.role);
       const [{data:tenant,error:tenantError},children,rooms,teachers,attendance]=await Promise.all([
-        supabase.from("tenants").select("name").eq("id",membership.tenant_id).maybeSingle(),
+        supabase.from("tenants").select("name,slug").eq("id",membership.tenant_id).maybeSingle(),
         supabase.from("children").select("id",{count:"exact",head:true}).eq("tenant_id",membership.tenant_id),
         supabase.from("classrooms").select("id",{count:"exact",head:true}).eq("tenant_id",membership.tenant_id),
         supabase.from("teachers").select("id",{count:"exact",head:true}).eq("tenant_id",membership.tenant_id),
@@ -37,6 +39,7 @@ export default function Home() {
       if(tenantError)throw tenantError;
       for(const result of [children,rooms,teachers,attendance])if(result.error)throw result.error;
       setName(tenant?.name||"حضانتي");
+      setNurserySlug(tenant?.slug||"");
       setSummary({children:children.count||0,classrooms:rooms.count||0,teachers:teachers.count||0,attendance:attendance.count||0});
     } catch(e) { setError(e instanceof Error?e.message:"تعذر تحميل لوحة التحكم."); }
     finally { setLoading(false); }
@@ -51,6 +54,13 @@ export default function Home() {
   return <ManagementShell title="لوحة التحكم" subtitle={`مرحباً بك في ${name}، هذه مؤشرات مباشرة من قاعدة بيانات الحضانة.`}>
     <div className="notice"><div className="notice-icon"><CheckCircle2 size={19}/></div><div><b>قاعدة البيانات متصلة</b><p>الأرقام التالية تُقرأ مباشرة من سجلات حضانتك، ولا تُستخدم بيانات تجريبية.</p></div></div>
     {error&&<p className="form-error">{error}</p>}
+    <section className="panel" style={{marginTop:18}}>
+      <div className="panel-head"><div><h2>معرّف الحضانة</h2><p>أعطِ هذا المعرّف لولي الأمر عند التسجيل لربط حسابه بأطفاله.</p></div></div>
+      <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:12,flexWrap:"wrap"}}>
+        <strong dir="ltr" style={{fontSize:20,letterSpacing:".4px"}}>{loading?"جارٍ التحميل...":nurserySlug||"لم يتم العثور على المعرّف"}</strong>
+        <button type="button" className="outline-btn" disabled={!nurserySlug||loading} onClick={async()=>{try{await navigator.clipboard.writeText(nurserySlug);setCopied(true);window.setTimeout(()=>setCopied(false),1800);}catch{window.alert("تعذر النسخ تلقائياً. يمكنك تحديد المعرّف ونسخه يدوياً.");}}}><Copy size={15}/>{copied?"تم النسخ":"نسخ المعرّف"}</button>
+      </div>
+    </section>
     <div className="section-heading"><div><h2>ملخص الحضانة</h2><p>إحصاءات محدثة عند فتح الصفحة</p></div><button className="outline-btn" onClick={()=>void load()} disabled={loading}><RefreshCw size={15}/> تحديث البيانات</button></div>
     <div className="stats-grid">{cards.map((card,index)=>{const Icon=card.icon;return <Link className="stat-card" href={card.href} key={card.label} style={{textDecoration:"none",color:"inherit"}}><div className={`stat-icon tone-${index}`}><Icon size={20}/></div><div className="stat-label">{card.label}</div><div className="stat-bottom"><strong>{loading?"—":card.value}</strong></div><div className="stat-foot">{card.note}</div></Link>;})}</div>
     <div className="two-col">

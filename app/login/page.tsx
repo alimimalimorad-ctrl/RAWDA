@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
@@ -21,6 +21,11 @@ export default function LoginPage() {
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    const requestedMode = new URLSearchParams(window.location.search).get("mode");
+    if (requestedMode === "link") setMode("link");
+  }, []);
 
   async function routeUser(userId: string) {
     const supabase = createClient();
@@ -44,7 +49,7 @@ export default function LoginPage() {
       const supabase = createClient();
       if (mode === "link") {
         const { data: userData, error: userError } = await supabase.auth.getUser();
-        if (userError || !userData.user) throw new Error("سجّل الدخول أولاً قبل ربط كود الطفل.");
+        if (userError || !userData.user) throw new Error("افتح رابط الدخول المرسل إلى بريدك أولاً.");
         const codes = childCodes.split(/[\s,،;]+/).map(code => code.trim()).filter(Boolean);
         if (!codes.length) throw new Error("أدخل كود طفل واحداً على الأقل.");
         const { error: linkError } = await supabase.rpc("link_children_by_codes", { nursery_slug_input: nurserySlug.trim().toLowerCase(), child_codes_input: codes });
@@ -55,18 +60,16 @@ export default function LoginPage() {
         return;
       }
       if (mode === "signup") {
-        const { data, error: signUpError } = await supabase.auth.signUp({ email, password, options: { data: { full_name: fullName }, emailRedirectTo: `${window.location.origin}/auth/callback?next=/login` } });
+        const redirectTo = `${window.location.origin}/auth/callback?next=${encodeURIComponent("/login?mode=link")}`;
+        const { error: signUpError } = await supabase.auth.signInWithOtp({
+          email,
+          options: {
+            data: { full_name: fullName.trim() },
+            emailRedirectTo: redirectTo,
+          },
+        });
         if (signUpError) throw signUpError;
-        if (data.session && data.user) {
-          const codes = childCodes.split(/[\s,،;]+/).map(code => code.trim()).filter(Boolean);
-          const { error: requestError } = await supabase.rpc("link_children_by_codes", { nursery_slug_input: nurserySlug.trim().toLowerCase(), child_codes_input: codes });
-          if (requestError) throw requestError;
-          setSuccess("تم إنشاء الحساب وإرسال طلب ربط " + codes.length + " طفل/أطفال. انتظر موافقة مدير الحضانة قبل عرض البيانات.");
-          router.replace("/parent-pending");
-          router.refresh();
-        } else {
-          setSuccess("أرسلنا رسالة تأكيد إلى بريدك. أكّد البريد أولاً، ثم سجّل الدخول وافتح خيار «كود الطفل» لإرسال أكواد أطفالك.");
-        }
+        setSuccess("أرسلنا رابط تأكيد ودخول إلى بريدك. افتح الرسالة واضغط الرابط، ثم أدخل معرّف الحضانة وأكواد أطفالك لإرسال طلب الربط. لا تحتاج إلى إنشاء كلمة مرور.");
         return;
       }
       if (emailMode === "otp") {
@@ -87,7 +90,8 @@ export default function LoginPage() {
     setError(""); setLoading(true);
     try {
       const supabase = createClient();
-      const next = new URLSearchParams(window.location.search).get("next") || "/";
+      const requestedNext = new URLSearchParams(window.location.search).get("next");
+      const next = requestedNext || (mode === "signup" ? "/login?mode=link" : "/");
       const { error: oauthError } = await supabase.auth.signInWithOAuth({ provider: "google", options: { redirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(next)}` } });
       if (oauthError) throw oauthError;
     } catch (e) { setError(e instanceof Error ? e.message : "تعذر بدء الدخول باستخدام Google."); setLoading(false); }
@@ -95,23 +99,23 @@ export default function LoginPage() {
 
   return <main className="auth-page"><section className="auth-card">
     <Link href="/" className="auth-brand"><span className="brand-mark">ر</span><span><b>روضة</b><small>RAWDA PLATFORM</small></span></Link>
-    <div className="auth-title"><div className="auth-symbol"><LockKeyhole size={22}/></div><h1>{mode === "signup" ? "إنشاء حساب جديد" : mode === "link" ? "ربط حساب ولي الأمر" : "تسجيل الدخول"}</h1><p>دخول آمن إلى منصة روضة</p></div>
-    <div className="auth-tabs"><button type="button" className={mode === "login" ? "selected" : ""} onClick={()=>{setMode("login");setError("");setSuccess("")}}>دخول</button><button type="button" className={mode === "signup" ? "selected" : ""} onClick={()=>{setMode("signup");setError("");setSuccess("")}}>حساب جديد</button><button type="button" className={mode === "link" ? "selected" : ""} onClick={()=>{setMode("link");setError("");setSuccess("")}}>كود الطفل</button></div>
+    <div className="auth-title"><div className="auth-symbol"><LockKeyhole size={22}/></div><h1>{mode === "signup" ? "إنشاء حساب ولي أمر" : mode === "link" ? "ربط حساب ولي الأمر" : "تسجيل الدخول"}</h1><p>دخول آمن إلى منصة روضة</p></div>
+    <div className="auth-tabs"><button type="button" className={mode === "login" ? "selected" : ""} onClick={()=>{setMode("login");setError("");setSuccess("")}}>دخول</button><button type="button" className={mode === "signup" ? "selected" : ""} onClick={()=>{setMode("signup");setError("");setSuccess("")}}>حساب ولي أمر جديد</button><button type="button" className={mode === "link" ? "selected" : ""} onClick={()=>{setMode("link");setError("");setSuccess("")}}>كود الطفل</button></div>
     {mode !== "link" && <button type="button" className="google-btn" disabled={loading} onClick={googleLogin}><Chrome size={18}/> المتابعة باستخدام Google</button>}
     {mode === "login" && <div className="email-mode"><button type="button" className={emailMode === "password" ? "active" : ""} onClick={()=>setEmailMode("password")}>كلمة المرور</button><button type="button" className={emailMode === "otp" ? "active" : ""} onClick={()=>setEmailMode("otp")}>رابط إلى البريد</button></div>}
     <form onSubmit={submit} className="auth-form">
-      {mode === "signup" && <><label>الاسم الكامل</label><div className="field-wrap"><UserRound size={17}/><input required value={fullName} onChange={e=>setFullName(e.target.value)} placeholder="الاسم الكامل"/></div><label>معرّف الحضانة</label><div className="field-wrap"><Sprout size={17}/><input required value={nurserySlug} onChange={e=>setNurserySlug(e.target.value)} placeholder="يُعطى لك من الحضانة"/></div><label>أكواد الأطفال (يمكن إدخال عدة أكواد)</label><div className="field-wrap"><Baby size={17}/><input required value={childCodes} onChange={e=>setChildCodes(e.target.value)} placeholder="مثال: 12345، 67890"/></div></>}
+      {mode === "signup" && <><label>الاسم الكامل</label><div className="field-wrap"><UserRound size={17}/><input required value={fullName} onChange={e=>setFullName(e.target.value)} placeholder="الاسم الكامل"/></div></>}
       {mode !== "link" ? <><label>البريد الإلكتروني</label><div className="field-wrap"><Mail size={17}/><input type="email" autoComplete="email" required value={email} onChange={e=>setEmail(e.target.value)} placeholder="name@example.com"/></div>
-      {(mode === "signup" || (mode === "login" && emailMode === "password")) && <><label>كلمة المرور</label><div className="field-wrap"><LockKeyhole size={17}/><input type="password" minLength={8} autoComplete={mode === "signup" ? "new-password" : "current-password"} required value={password} onChange={e=>setPassword(e.target.value)} placeholder="8 أحرف على الأقل"/></div></>}</> : <>
-        <label>معرّف الحضانة</label><div className="field-wrap"><Sprout size={17}/><input required value={nurserySlug} onChange={e=>setNurserySlug(e.target.value)} placeholder="مثال: al-baraem"/></div>
+      {mode === "login" && emailMode === "password" && <><label>كلمة المرور</label><div className="field-wrap"><LockKeyhole size={17}/><input type="password" autoComplete="current-password" required value={password} onChange={e=>setPassword(e.target.value)} placeholder="كلمة المرور"/></div></>}</> : <>
+        <label>معرّف الحضانة</label><div className="field-wrap"><Sprout size={17}/><input required value={nurserySlug} onChange={e=>setNurserySlug(e.target.value)} placeholder="مثال: al-baraem-demo"/></div>
         <label>أكواد الأطفال (يمكن إدخال عدة أكواد)</label><div className="field-wrap"><Baby size={17}/><input required value={childCodes} onChange={e=>setChildCodes(e.target.value)} placeholder="مثال: 12345، 67890"/></div>
-        <p className="auth-foot">يجب تسجيل الدخول أولاً. افصل بين الأكواد بفاصلة أو مسافة لإرسال طلب واحد إلى مدير الحضانة.</p>
+        <p className="auth-foot">أدخل الأكواد مفصولة بفاصلة أو مسافة لإرسال طلب واحد إلى مدير الحضانة.</p>
       </>}
       {error && <div className="form-error">{error}</div>}{success && <div className="form-success">{success}</div>}
-      <button className="primary-btn auth-submit" disabled={loading}>{loading ? "جارٍ التنفيذ..." : mode === "signup" ? "إنشاء الحساب" : mode === "link" ? "ربط الطفل بحسابي" : emailMode === "otp" ? "إرسال رابط الدخول" : "دخول إلى المنصة"}<ArrowLeft size={17}/></button>
+      <button className="primary-btn auth-submit" disabled={loading}>{loading ? "جارٍ التنفيذ..." : mode === "signup" ? "إرسال رابط الدخول إلى بريدي" : mode === "link" ? "إرسال طلب ربط الأطفال" : emailMode === "otp" ? "إرسال رابط الدخول" : "دخول إلى المنصة"}<ArrowLeft size={17}/></button>
     </form>
     {mode === "login" && emailMode === "password" && <p className="auth-foot" style={{textAlign:"left"}}><Link href="/forgot-password">نسيت كلمة المرور؟</Link></p>}
     {mode === "login" && <><div className="auth-divider"><span>أو</span></div><Link className="secondary-link" href="/onboarding"><Sprout size={17}/> إعداد حضانة جديدة</Link></>}
-    <p className="auth-foot">تسجيل ولي الأمر يتطلب ربط الحساب بالطفل والتحقق من موافقة الحضانة.</p>
+    <p className="auth-foot">ولي الأمر لا يحتاج إلى كلمة مرور؛ يكفيه رابط الدخول إلى بريده، ولا تظهر بيانات الأطفال إلا بعد موافقة الحضانة.</p>
   </section></main>;
 }

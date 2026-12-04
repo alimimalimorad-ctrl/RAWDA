@@ -34,15 +34,15 @@ begin
 
   select array_agg(distinct trim(code))
     into clean_codes
-  from unnest(child_codes_input) as code
+  from unnest(child_codes_input) as input_code(code)
   where nullif(trim(code), '') is not null;
 
   if clean_codes is null or cardinality(clean_codes) <> cardinality(child_codes_input) then
     raise exception 'تأكد من إدخال أكواد صحيحة دون تكرار أو أسطر فارغة';
   end if;
   if exists (
-    select 1 from unnest(clean_codes) c
-    where length(c) < 4
+    select 1 from unnest(clean_codes) as input_code(code)
+    where length(code) < 4
   ) then
     raise exception 'أحد أكواد الأطفال قصير أو غير صحيح';
   end if;
@@ -127,6 +127,12 @@ begin
   ) then
     raise exception 'الموافقة متاحة لمدير الحضانة صاحبة الأطفال فقط';
   end if;
+
+  perform 1 from public.parent_link_requests
+  where request_batch_id = request_batch_input
+    and tenant_id = first_request.tenant_id
+    and parent_user_id = first_request.parent_user_id
+  for update;
 
   select count(*) into request_count
   from public.parent_link_requests

@@ -50,7 +50,7 @@ export default function LoginPage() {
       if (mode === "link") {
         const { data: userData, error: userError } = await supabase.auth.getUser();
         if (userError || !userData.user) throw new Error("افتح رابط الدخول المرسل إلى بريدك أولاً.");
-        const codes = childCodes.split(/[\\s,،;]+/).map(code => code.trim()).filter(Boolean);
+        const codes = childCodes.split(/[\s,،;]+/).map(code => code.trim()).filter(Boolean);
         if (!codes.length) throw new Error("أدخل كود طفل واحداً على الأقل.");
         const { error: linkError } = await supabase.rpc("link_children_by_codes", { nursery_slug_input: nurserySlug.trim().toLowerCase(), child_codes_input: codes });
         if (linkError) throw linkError;

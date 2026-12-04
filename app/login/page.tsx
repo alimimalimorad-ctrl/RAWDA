@@ -29,7 +29,11 @@ export default function LoginPage() {
     else if (membership) router.replace("/");
     else {
       const { data: latestRequest } = await supabase.from("parent_link_requests").select("id,status").eq("parent_user_id", userId).order("created_at", { ascending: false }).limit(1).maybeSingle();
-      router.replace(latestRequest ? "/parent-pending" : "/onboarding");
+      if (latestRequest) router.replace("/parent-pending");
+      else {
+        setMode("link");
+        setSuccess("تم تسجيل الدخول. أدخل معرّف الحضانة وأكواد الأطفال لإرسال طلب الربط.");
+      }
     }
     router.refresh();
   }
@@ -51,7 +55,7 @@ export default function LoginPage() {
         return;
       }
       if (mode === "signup") {
-        const { data, error: signUpError } = await supabase.auth.signUp({ email, password, options: { data: { full_name: fullName }, emailRedirectTo: `${window.location.origin}/auth/callback?next=/onboarding` } });
+        const { data, error: signUpError } = await supabase.auth.signUp({ email, password, options: { data: { full_name: fullName }, emailRedirectTo: `${window.location.origin}/auth/callback?next=/login` } });
         if (signUpError) throw signUpError;
         if (data.session && data.user) {
           const codes = childCodes.split(/[\s,،;]+/).map(code => code.trim()).filter(Boolean);

@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
-import { CalendarCheck, BookOpen, Star, Megaphone, Baby, LogOut, RefreshCw } from "lucide-react";
+import { CalendarCheck, BookOpen, Star, Megaphone, Baby, LogOut, RefreshCw, Images } from "lucide-react";
 
 type Child = { id:string; full_name:string; child_code:string; birth_date:string|null; tenant_id:string };
 type Attendance = { id:string; attendance_date:string; status:string; note:string|null };
@@ -32,7 +32,7 @@ export default function ParentPortal(){
  }
  useEffect(()=>{void init();},[]);useEffect(()=>{if(selected)void loadChild(selected);},[selected,children.length]);
  const current=children.find(c=>c.id===selected);const signOut=async()=>{await supabase.auth.signOut();location.href="/login";};
- return <main className="portal-page"><header className="portal-top"><Link href="/" className="brand"><span className="brand-mark">ر</span><span><b>روضة</b><small>RAWDA · بوابة الأسرة</small></span></Link><div className="portal-user"><span>مرحباً، {parentName}</span><button className="icon-btn" onClick={signOut} title="تسجيل الخروج"><LogOut size={17}/></button></div></header>
+ return <main className="portal-page"><header className="portal-top"><Link href="/" className="brand"><span className="brand-mark">ر</span><span><b>روضة</b><small>RAWDA · بوابة الأسرة</small></span></Link><div className="portal-user"><span>مرحباً، {parentName}</span><Link className="outline-btn" href="/media"><Images size={15}/> الصور والفيديوهات</Link><button className="icon-btn" onClick={signOut} title="تسجيل الخروج"><LogOut size={17}/></button></div></header>
  <section className="portal-content"><div className="portal-heading"><div><div className="eyebrow">بوابة ولي الأمر</div><h1>متابعة طفلك</h1><p>الحضور والتعلم والتقييمات في مكان واحد.</p></div><button className="outline-btn" onClick={()=>void init()}><RefreshCw size={15}/> تحديث البيانات</button></div>
  {error&&<div className="form-error">{error}</div>}{loading?<div className="panel empty-state">جارٍ تحميل بيانات الأسرة...</div>:children.length===0?<div className="panel empty-state">لا توجد أطفال مرتبطون بحسابك بعد. يمكنك طلب الربط باستخدام معرّف الحضانة وكود الطفل، وستراجع الحضانة الطلب.<Link className="secondary-link" href="/login">فتح خيار ربط الطفل</Link></div>:<>
  <div className="panel child-picker"><label htmlFor="child-select">اختر الطفل</label><select id="child-select" value={selected} onChange={e=>setSelected(e.target.value)}>{children.map(c=><option key={c.id} value={c.id}>{c.full_name} — {c.child_code}</option>)}</select>{current&&<div className="child-summary"><div className="child-avatar"><Baby size={23}/></div><div><b>{current.full_name}</b><small>كود الطفل: <strong>{current.child_code}</strong>{current.birth_date?` · تاريخ الميلاد: ${current.birth_date}`:""}</small></div></div>}</div>

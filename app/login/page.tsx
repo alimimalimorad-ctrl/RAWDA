@@ -36,7 +36,7 @@ export default function LoginPage() {
       if (mode === "link") {
         const { data: userData, error: userError } = await supabase.auth.getUser();
         if (userError || !userData.user) throw new Error("سجّل الدخول أولاً قبل ربط كود الطفل.");
-        const codes = childCodes.split(/[\\s,،;]+/).map(code => code.trim()).filter(Boolean);
+        const codes = childCodes.split(/[\s,،;]+/).map(code => code.trim()).filter(Boolean);
         if (!codes.length) throw new Error("أدخل كود طفل واحداً على الأقل.");
         const { error: linkError } = await supabase.rpc("link_children_by_codes", { nursery_slug_input: nurserySlug.trim().toLowerCase(), child_codes_input: codes });
         if (linkError) throw linkError;
@@ -47,7 +47,7 @@ export default function LoginPage() {
         const { data, error: signUpError } = await supabase.auth.signUp({ email, password, options: { data: { full_name: fullName }, emailRedirectTo: `${window.location.origin}/auth/callback?next=/onboarding` } });
         if (signUpError) throw signUpError;
         if (data.session && data.user) {
-          const codes = childCodes.split(/[\\s,،;]+/).map(code => code.trim()).filter(Boolean);
+          const codes = childCodes.split(/[\s,،;]+/).map(code => code.trim()).filter(Boolean);
           const { error: requestError } = await supabase.rpc("link_children_by_codes", { nursery_slug_input: nurserySlug.trim().toLowerCase(), child_codes_input: codes });
           if (requestError) throw requestError;
           setSuccess("تم إنشاء الحساب وإرسال طلب ربط " + codes.length + " طفل/أطفال. انتظر موافقة مدير الحضانة قبل عرض البيانات.");

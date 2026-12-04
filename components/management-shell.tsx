@@ -32,6 +32,7 @@ export default function ManagementShell({ title, subtitle, children }: { title: 
     <Link className="nav-item" href="/staff"><UserRoundCog size={18}/><span>المعلمات وأولياء الأمور</span></Link>
     <Link className="nav-item" href="/parent-requests"><ClipboardList size={18}/><span>طلبات ربط ولي الأمر</span></Link>
     <Link className="nav-item" href="/platform-parent-approvals"><ShieldCheck size={18}/><span>اعتماد أولياء الأمور</span></Link>
+    <Link className="nav-item" href="/platform-parent-qr"><ShieldCheck size={18}/><span>باركود التسجيل</span></Link>
     <Link className="nav-item" href="/media"><Images size={18}/><span>الصور والفيديوهات</span></Link>
     <Link className="nav-item" href="/curriculum"><BookOpen size={18}/><span>المناهج والكتب</span></Link>
     <Link className="nav-item" href="/assessments"><Star size={18}/><span>التقييمات</span></Link>

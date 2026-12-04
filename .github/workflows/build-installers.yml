@@ -49,9 +49,9 @@ jobs:
         working-directory: android
         env:
           KEYSTORE_B64: ${{ secrets.RAWDA_ANDROID_KEYSTORE_BASE64 }}
-          KEYSTORE_PASSWORD: ${{ secrets.RAWDA_ANDROID_KEYSTORE_PASSWORD }}
-          KEY_PASSWORD: ${{ secrets.RAWDA_ANDROID_KEY_PASSWORD }}
-          KEY_ALIAS: rawda
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.RAWDA_ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: rawda
+          ANDROID_KEY_PASSWORD: ${{ secrets.RAWDA_ANDROID_KEY_PASSWORD }}
           ANDROID_KEYSTORE_PATH: ${{ runner.temp }}/rawda-release-key.jks
         run: |
           echo "$KEYSTORE_B64" | base64 --decode > "$ANDROID_KEYSTORE_PATH"
@@ -76,7 +76,7 @@ jobs:
       - name: Generate Windows icon
         run: node desktop/prepare-assets.mjs
       - name: Build Windows installer
-        run: npx electron-builder --config desktop/electron-builder.yml --win nsis
+        run: npx electron-builder --config desktop/electron-builder.yml --win nsis --publish never
       - name: Upload Windows installer
         uses: actions/upload-artifact@v4
         with:

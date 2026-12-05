@@ -4,7 +4,7 @@ import { FormEvent, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
-import { LockKeyhole, Mail, ArrowLeft, Sprout, Chrome, Baby } from "lucide-react";
+import { LockKeyhole, Mail, ArrowLeft, Sprout, Chrome, Baby, Eye, EyeOff } from "lucide-react";
 
 type Mode = "login" | "signup" | "link";
 type EmailMode = "password" | "otp";
@@ -15,6 +15,7 @@ export default function LoginPage() {
   const [emailMode, setEmailMode] = useState<EmailMode>("password");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [nurserySlug, setNurserySlug] = useState("");
   const [childCodes, setChildCodes] = useState("");
   const [error, setError] = useState("");
@@ -108,7 +109,7 @@ export default function LoginPage() {
     {mode === "login" && <div className="email-mode"><button type="button" className={emailMode === "password" ? "active" : ""} onClick={()=>setEmailMode("password")}>كلمة المرور</button><button type="button" className={emailMode === "otp" ? "active" : ""} onClick={()=>setEmailMode("otp")}>رابط إلى البريد</button></div>}
     <form onSubmit={submit} className="auth-form">
       {mode !== "link" ? <><label>البريد الإلكتروني</label><div className="field-wrap"><Mail size={17}/><input type="email" autoComplete="email" required value={email} onChange={e=>setEmail(e.target.value)} placeholder="name@example.com"/></div>
-      {mode === "login" && emailMode === "password" && <><label>كلمة المرور</label><div className="field-wrap"><LockKeyhole size={17}/><input type="password" autoComplete="current-password" required value={password} onChange={e=>setPassword(e.target.value)} placeholder="كلمة المرور"/></div></>}</> : <>
+      {mode === "login" && emailMode === "password" && <><label>كلمة المرور</label><div className="field-wrap"><LockKeyhole size={17}/><input type={showPassword ? "text" : "password"} autoComplete="current-password" required value={password} onChange={e=>setPassword(e.target.value)} placeholder="كلمة المرور" style={{ flex: 1, minWidth: 0 }} /><button type="button" onClick={()=>setShowPassword(value=>!value)} aria-label={showPassword ? "إخفاء كلمة المرور" : "إظهار كلمة المرور"} title={showPassword ? "إخفاء كلمة المرور" : "إظهار كلمة المرور"} style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", border: 0, background: "transparent", color: "inherit", cursor: "pointer", padding: 6 }}><span aria-hidden="true">{showPassword ? <EyeOff size={18}/> : <Eye size={18}/>}</span></button></div></>}</> : <>
         <label>معرّف الحضانة</label><div className="field-wrap"><Sprout size={17}/><input required value={nurserySlug} onChange={e=>setNurserySlug(e.target.value)} placeholder="مثال: al-baraem-demo"/></div>
         <label>أكواد الأطفال (يمكن إدخال عدة أكواد)</label><div className="field-wrap"><Baby size={17}/><input required value={childCodes} onChange={e=>setChildCodes(e.target.value)} placeholder="مثال: 12345، 67890"/></div>
         <p className="auth-foot">أدخل الأكواد مفصولة بفاصلة أو مسافة لإرسال طلب واحد إلى مدير الحضانة.</p>

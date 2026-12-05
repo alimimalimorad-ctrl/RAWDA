@@ -1,0 +1,8 @@
+{
+  "crons": [
+    {
+      "path": "/api/educational-videos/sync",
+      "schedule": "0 4 * * *"
+    }
+  ]
+}

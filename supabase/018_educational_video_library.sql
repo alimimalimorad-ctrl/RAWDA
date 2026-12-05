@@ -56,6 +56,16 @@ using (
       )
     )
   )
+  or (
+    tenant_id is null
+    and status = 'pending'
+    and exists (
+      select 1 from public.memberships m
+      where m.user_id = (select auth.uid())
+        and m.is_active = true
+        and m.role in ('nursery_admin','academic_supervisor')
+    )
+  )
 );
 
 drop policy if exists educational_videos_insert_policy on public.educational_videos;
@@ -87,6 +97,15 @@ using (
       array['nursery_admin','academic_supervisor']::public.app_role[]
     )
   )
+  or (
+    tenant_id is null
+    and exists (
+      select 1 from public.memberships m
+      where m.user_id = (select auth.uid())
+        and m.is_active = true
+        and m.role in ('nursery_admin','academic_supervisor')
+    )
+  )
 )
 with check (
   public.is_platform_admin()
@@ -95,6 +114,15 @@ with check (
     and public.has_tenant_role(
       tenant_id,
       array['nursery_admin','academic_supervisor']::public.app_role[]
+    )
+  )
+  or (
+    tenant_id is null
+    and exists (
+      select 1 from public.memberships m
+      where m.user_id = (select auth.uid())
+        and m.is_active = true
+        and m.role in ('nursery_admin','academic_supervisor')
     )
   )
 );

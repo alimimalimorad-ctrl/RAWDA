@@ -49,7 +49,10 @@ using (
   or (
     status = 'approved'
     and (
-      tenant_id is null
+      (tenant_id is null and exists (
+        select 1 from public.memberships m
+        where m.user_id = (select auth.uid()) and m.is_active = true
+      ))
       or public.has_tenant_role(
         tenant_id,
         array['nursery_admin','academic_supervisor','teacher','parent']::public.app_role[]

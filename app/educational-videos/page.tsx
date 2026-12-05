@@ -26,7 +26,7 @@ function getVideoId(value: string) {
   try {
     const url = new URL(trimmed);
     if (url.hostname === "youtu.be") return url.pathname.slice(1).split("/")[0] || "";
-    if (url.hostname.endsWith("youtube.com")) {
+    if (url.hostname === "youtube.com" || url.hostname.endsWith(".youtube.com")) {
       if (url.pathname === "/watch") return url.searchParams.get("v") || "";
       const parts = url.pathname.split("/");
       if (["embed", "shorts", "live"].includes(parts[1])) return parts[2] || "";
@@ -86,6 +86,7 @@ export default function EducationalVideosPage() {
     if (!videoId) { setError("أدخل رابط YouTube صحيحاً أو معرّف الفيديو."); return; }
     if (!title.trim()) { setError("اكتب عنواناً واضحاً للفيديو."); return; }
     setBusyId("new"); setError(""); setNotice("");
+    const { data: auth } = await supabase.auth.getUser();
     const { error: insertError } = await supabase.from("educational_videos").insert({
       tenant_id: isPlatformAdmin ? null : tenantId,
       source: "youtube",
@@ -95,6 +96,7 @@ export default function EducationalVideosPage() {
       age_group: ageGroup,
       thumbnail_url: `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`,
       status: "pending",
+      submitted_by: auth.user?.id,
     });
     if (insertError) setError(insertError.code === "23505" ? "هذا الفيديو موجود بالفعل في المكتبة." : insertError.message);
     else { setUrl(""); setTitle(""); setNotice("أُضيف الفيديو إلى قائمة المراجعة، ولن يظهر للأطفال قبل اعتماده."); await load(); }
@@ -115,7 +117,7 @@ export default function EducationalVideosPage() {
   const pendingCount = rows.filter((row) => row.status === "pending").length;
   const visibleRows = canReview ? rows : rows.filter((row) => row.status === "approved");
 
-  return <ManagementShell title="مكتبة الفيديو التعليمية" subtitle="فيديوهات تعليمية عربية تُراجع قبل إتاحتها للأطفال.">
+  const content = <>
     <div className="notice"><ShieldCheck size={19}/><div><b>مراجعة وحماية الأطفال</b><p>الفيديوهات المقترحة تبقى معلّقة حتى اعتمادها. التشغيل يتم داخل روضة بمشغل YouTube الرسمي، ولا يتم تنزيل فيديوهات YouTube أو إعادة استضافتها.</p></div></div>
     {error && <p className="form-error">{error}</p>}
     {notice && <p className="form-success">{notice}</p>}
@@ -154,5 +156,8 @@ export default function EducationalVideosPage() {
         <p style={{color:"#dce6e0",fontSize:12,margin:"8px 2px 0"}}>يعمل الفيديو داخل روضة عبر مشغل YouTube الرسمي.</p>
       </div>
     </div>}
-  </ManagementShell>;
+  </>;
+
+  if (role === "parent") return <main className="portal-page"><header className="portal-top"><a href="/portal" className="brand"><span className="brand-mark">ر</span><span><b>روضة</b><small>RAWDA · بوابة الأسرة</small></span></a><a className="outline-btn" href="/portal">العودة لمتابعة الطفل</a></header><section className="portal-content"><div className="portal-heading"><div><div className="eyebrow">تعلم واكتشف</div><h1>الفيديوهات التعليمية</h1><p>فيديوهات معتمدة من روضة لتعلم طفلك.</p></div></div>{content}</section></main>;
+  return <ManagementShell title="مكتبة الفيديو التعليمية" subtitle="فيديوهات تعليمية عربية تُراجع قبل إتاحتها للأطفال.">{content}</ManagementShell>;
 }

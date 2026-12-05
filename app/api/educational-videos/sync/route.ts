@@ -29,7 +29,9 @@ export async function GET(request: Request) {
   const { count, error: countError } = await supabase
     .from("educational_videos")
     .select("id", { count: "exact", head: true })
-    .gte("created_at", utcStart);
+    .gte("created_at", utcStart)
+    .is("tenant_id", null)
+    .is("submitted_by", null);
   if (countError) return NextResponse.json({ error: countError.message }, { status: 500 });
 
   const remaining = Math.max(0, 10 - (count || 0));

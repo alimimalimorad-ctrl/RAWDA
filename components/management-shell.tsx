@@ -3,27 +3,20 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { LayoutDashboard, Users, GraduationCap, BookOpen, ChevronLeft, Baby, UserRoundCog, CalendarDays, Heart, Star, FileText, ClipboardList, LogOut, LoaderCircle, Images, ShieldCheck } from "lucide-react";
+import { LayoutDashboard, Users, GraduationCap, BookOpen, ChevronLeft, Baby, UserRoundCog, CalendarDays, Heart, Star, FileText, ClipboardList, LogOut, LoaderCircle, Images, ShieldCheck, Film } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 
 export default function ManagementShell({ title, subtitle, children }: { title: string; subtitle: string; children: React.ReactNode }) {
   const router = useRouter();
   const [signingOut, setSigningOut] = useState(false);
-
   async function handleSignOut() {
     if (signingOut) return;
     setSigningOut(true);
     const supabase = createClient();
     const { error } = await supabase.auth.signOut();
-    if (error) {
-      setSigningOut(false);
-      window.alert("تعذر تسجيل الخروج. حاول مرة أخرى.");
-      return;
-    }
-    router.replace("/login");
-    router.refresh();
+    if (error) { setSigningOut(false); window.alert("تعذر تسجيل الخروج. حاول مرة أخرى."); return; }
+    router.replace("/login"); router.refresh();
   }
-
   return <main className="app-shell"><aside className="sidebar"><Link href="/" className="brand"><div className="brand-mark">ر</div><div><div className="brand-name">روضة</div><div className="brand-sub">RAWDA PLATFORM</div></div></Link><div className="side-label">القائمة الرئيسية</div><nav>
     <Link className="nav-item" href="/"><LayoutDashboard size={18}/><span>الرئيسية</span></Link>
     <Link className="nav-item" href="/children"><Baby size={18}/><span>الأطفال وأولياء الأمور</span></Link>
@@ -34,6 +27,7 @@ export default function ManagementShell({ title, subtitle, children }: { title: 
     <Link className="nav-item" href="/platform-parent-approvals"><ShieldCheck size={18}/><span>اعتماد أولياء الأمور</span></Link>
     <Link className="nav-item" href="/platform-parent-qr"><ShieldCheck size={18}/><span>باركود التسجيل</span></Link>
     <Link className="nav-item" href="/media"><Images size={18}/><span>الصور والفيديوهات</span></Link>
+    <Link className="nav-item" href="/educational-videos"><Film size={18}/><span>الفيديوهات التعليمية</span></Link>
     <Link className="nav-item" href="/curriculum"><BookOpen size={18}/><span>المناهج والكتب</span></Link>
     <Link className="nav-item" href="/assessments"><Star size={18}/><span>التقييمات</span></Link>
     <Link className="nav-item" href="/reports"><FileText size={18}/><span>تقارير التقدم</span></Link>

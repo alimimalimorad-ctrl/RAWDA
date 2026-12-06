@@ -62,11 +62,23 @@ export async function POST() {
     const youtubeResponse = await fetch(searchUrl, { cache: "no-store" });
     const youtubePayload = await youtubeResponse.json();
     if (!youtubeResponse.ok) {
-      const reason = youtubePayload?.error?.errors?.[0]?.reason;
-      console.error("Manual YouTube sync failed:", reason || youtubePayload?.error?.message || youtubeResponse.status);
+      const apiError = youtubePayload?.error || {};
+      const reason = apiError?.errors?.[0]?.reason || "unknown";
+      const detail = apiError?.errors?.[0]?.message || apiError?.message || "No detail returned";
+      // Log Google's diagnostic response (never log the API key or request URL).
+      console.error("Manual YouTube sync rejected:", JSON.stringify({
+        httpStatus: youtubeResponse.status,
+        reason,
+        detail,
+        domain: apiError?.errors?.[0]?.domain || null,
+        location: apiError?.errors?.[0]?.location || null,
+        locationType: apiError?.errors?.[0]?.locationType || null,
+      }));
       return NextResponse.json({
-        error: "رفضت YouTube طلب البحث. تحقق من تفعيل YouTube Data API v3 وصلاحية المفتاح وحصته.",
-        reason: reason || undefined,
+        error: "رفضت YouTube طلب البحث.",
+        httpStatus: youtubeResponse.status,
+        reason,
+        detail,
       }, { status: 502 });
     }
 

@@ -43,6 +43,7 @@ export default function EducationalVideosPage() {
   const [isPlatformAdmin, setIsPlatformAdmin] = useState(false);
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState("");
+  const [syncing, setSyncing] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [url, setUrl] = useState("");
@@ -80,6 +81,19 @@ export default function EducationalVideosPage() {
   }, [supabase]);
 
   useEffect(() => { void load(); }, [load]);
+
+  async function syncVideos() {
+    setSyncing(true); setError(""); setNotice("");
+    try {
+      const response = await fetch("/api/educational-videos/sync-now", { method: "POST" });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "تعذرت مزامنة الفيديوهات.");
+      setNotice(`اكتملت المزامنة: أضيف ${result.added || 0} فيديو من أصل ${result.found || 0} نتيجة، والحد اليومي 10 فيديوهات. الفيديوهات الجديدة بانتظار اعتمادك.`);
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "حدث خطأ أثناء المزامنة.");
+    } finally { setSyncing(false); }
+  }
 
   async function addVideo() {
     const videoId = getVideoId(url);
@@ -132,7 +146,7 @@ export default function EducationalVideosPage() {
       <button className="primary-btn" disabled={busyId === "new" || !url.trim() || !title.trim()} onClick={() => void addVideo()}>{busyId === "new" ? "جارٍ الإضافة..." : "إضافة إلى قائمة المراجعة"}</button>
     </section>}
     <section className="panel" style={{marginTop:18}}>
-      <div className="panel-head"><div><h2>{canReview ? "مراجعة الفيديوهات والمكتبة" : "الفيديوهات التعليمية"}</h2><p>{canReview ? `${pendingCount} فيديو بانتظار المراجعة` : "فيديوهات معتمدة من إدارة روضة"}</p></div><button className="outline-btn" onClick={() => void load()} disabled={loading}><RefreshCw size={15}/> تحديث</button></div>
+      <div className="panel-head"><div><h2>{canReview ? "مراجعة الفيديوهات والمكتبة" : "الفيديوهات التعليمية"}</h2><p>{canReview ? `${pendingCount} فيديو بانتظار المراجعة` : "فيديوهات معتمدة من إدارة روضة"}</p></div><div style={{display:"flex",gap:8,flexWrap:"wrap"}}><button className="outline-btn" onClick={() => void load()} disabled={loading}><RefreshCw size={15}/> تحديث</button>{isPlatformAdmin && <button className="primary-btn" onClick={() => void syncVideos()} disabled={syncing || loading}>{syncing ? "جارٍ البحث في YouTube..." : "مزامنة YouTube الآن"}</button>}</div></div>
       {loading ? <p className="empty-state">جارٍ تحميل المكتبة...</p> : visibleRows.length === 0 ? <div className="empty-state"><Film size={24}/><p>لا توجد فيديوهات متاحة حالياً.</p></div> :
         <div className="media-grid">{visibleRows.map((row) => <article className="media-card" key={row.id}>
           <button type="button" className="media-preview" onClick={() => row.status === "approved" && setActiveVideo(row)} disabled={row.status !== "approved"} style={{border:0,padding:0,position:"relative",cursor:row.status === "approved" ? "pointer" : "default"}}>

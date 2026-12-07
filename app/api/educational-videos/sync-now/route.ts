@@ -5,6 +5,17 @@ import { createServerSupabaseClient } from "@/lib/supabase/server";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
+function getKuwaitDayStart(now: Date) {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: "Asia/Kuwait",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(now);
+  const part = (type: string) => parts.find((item) => item.type === type)?.value || "";
+  return new Date(`${part("year")}-${part("month")}-${part("day")}T00:00:00+03:00`).toISOString();
+}
+
 export async function POST() {
   try {
     const authClient = await createServerSupabaseClient();
@@ -29,11 +40,11 @@ export async function POST() {
       auth: { autoRefreshToken: false, persistSession: false },
     });
     const now = new Date();
-    const utcStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate())).toISOString();
+    const kuwaitStart = getKuwaitDayStart(now);
     const { count, error: countError } = await db
       .from("educational_videos")
       .select("id", { count: "exact", head: true })
-      .gte("created_at", utcStart)
+      .gte("created_at", kuwaitStart)
       .is("tenant_id", null)
       .is("submitted_by", null);
     if (countError) {
@@ -88,33 +99,22 @@ export async function POST() {
     const insertErrors: string[] = [];
 
     for (const item of candidates) {
-      const { data: existing, error: existingError } = await db
-        .from("educational_videos")
-        .select("id")
-        .is("tenant_id", null)
-        .eq("youtube_video_id", item.id.videoId)
-        .maybeSingle();
-      if (existingError) {
-        insertErrors.push("تعذر التحقق من فيديو موجود مسبقاً.");
-        continue;
-      }
-      if (existing) { skippedDuplicates += 1; continue; }
-
-      const { error: insertError } = await db.from("educational_videos").insert({
-        tenant_id: null,
-        source: "youtube",
-        youtube_video_id: item.id.videoId,
-        title: String(item.snippet.title).slice(0, 240),
-        description: String(item.snippet.description || "").slice(0, 4000),
-        thumbnail_url: item.snippet.thumbnails?.high?.url || item.snippet.thumbnails?.medium?.url || item.snippet.thumbnails?.default?.url || null,
-        category: "تعليم عام",
-        age_group: "3-6",
-        status: "pending",
+      const { data: inserted, error: insertError } = await db.rpc("insert_global_educational_video_daily_limited", {
+        p_youtube_video_id: item.id.videoId,
+        p_title: String(item.snippet.title),
+        p_description: String(item.snippet.description || ""),
+        p_thumbnail_url: item.snippet.thumbnails?.high?.url || item.snippet.thumbnails?.medium?.url || item.snippet.thumbnails?.default?.url || null,
+        p_category: "تعليم عام",
+        p_age_group: "3-6",
       });
       if (insertError) {
         console.error("Manual video sync insert failed:", insertError.message);
         insertErrors.push("تعذر حفظ أحد الفيديوهات في قاعدة البيانات.");
-      } else added += 1;
+      } else if (inserted) {
+        added += 1;
+      } else {
+        skippedDuplicates += 1;
+      }
     }
 
     return NextResponse.json({

@@ -34,8 +34,8 @@ export default function StaffPage() {
     setLoading(true); setError("");
     const { data: auth } = await supabase.auth.getUser();
     if (!auth.user) { setError("يرجى تسجيل الدخول أولاً."); setLoading(false); return; }
-    const { data: membership, error: mErr } = await supabase.from("memberships").select("tenant_id").eq("user_id", auth.user.id).eq("is_active", true).in("role", ["nursery_admin", "platform_admin"]).limit(1).maybeSingle();
-    if (mErr || !membership) { setError("هذه الصفحة متاحة لمدير الحضانة أو إدارة المنصة."); setLoading(false); return; }
+    const { data: membership, error: mErr } = await supabase.from("memberships").select("tenant_id").eq("user_id", auth.user.id).eq("is_active", true).eq("role", "nursery_admin").limit(1).maybeSingle();
+    if (mErr || !membership) { setError("هذه الصفحة متاحة لمدير الحضانة فقط."); setLoading(false); return; }
     const tenantId = membership.tenant_id; setTenant(tenantId);
     const [t, p, r, c] = await Promise.all([
       supabase.from("teachers").select("id,user_id,employment_status,profiles(full_name,email,phone),classroom_teachers(classroom_id,classrooms(name))").eq("tenant_id", tenantId).order("id"),

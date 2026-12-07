@@ -33,11 +33,9 @@ export default function PWAInstall() {
     window.addEventListener("appinstalled", onInstalled);
 
     if ("serviceWorker" in navigator) {
-      window.addEventListener("load", () => {
-        navigator.serviceWorker.register("/sw.js").catch(() => {
-          // The website remains usable if offline support is unavailable.
-        });
-      }, { once: true });
+      navigator.serviceWorker.register("/sw.js", { updateViaCache: "none" }).catch(() => {
+        // The website remains usable if offline support is unavailable.
+      });
     }
 
     return () => {

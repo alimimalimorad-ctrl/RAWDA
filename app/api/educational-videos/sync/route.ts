@@ -4,6 +4,17 @@ import { createClient } from "@supabase/supabase-js";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
+function getKuwaitDayStart(now: Date) {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: "Asia/Kuwait",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(now);
+  const part = (type: string) => parts.find((item) => item.type === type)?.value || "";
+  return new Date(`${part("year")}-${part("month")}-${part("day")}T00:00:00+03:00`).toISOString();
+}
+
 export async function GET(request: Request) {
   const cronSecret = process.env.CRON_SECRET;
   const authorization = request.headers.get("authorization");
@@ -25,11 +36,11 @@ export async function GET(request: Request) {
     auth: { autoRefreshToken: false, persistSession: false },
   });
   const now = new Date();
-  const utcStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate())).toISOString();
+  const kuwaitStart = getKuwaitDayStart(now);
   const { count, error: countError } = await supabase
     .from("educational_videos")
     .select("id", { count: "exact", head: true })
-    .gte("created_at", utcStart)
+    .gte("created_at", kuwaitStart)
     .is("tenant_id", null)
     .is("submitted_by", null);
   if (countError) return NextResponse.json({ error: countError.message }, { status: 500 });
@@ -58,28 +69,26 @@ export async function GET(request: Request) {
 
   const candidates = (youtubePayload.items || []).filter((item: any) => item?.id?.videoId && item?.snippet?.title);
   let added = 0;
+  let skipped = 0;
+  const insertErrors: string[] = [];
   for (const item of candidates) {
-    const { data: existing } = await supabase
-      .from("educational_videos")
-      .select("id")
-      .is("tenant_id", null)
-      .eq("youtube_video_id", item.id.videoId)
-      .maybeSingle();
-    if (existing) continue;
-
-    const { error } = await supabase.from("educational_videos").insert({
-      tenant_id: null,
-      source: "youtube",
-      youtube_video_id: item.id.videoId,
-      title: String(item.snippet.title).slice(0, 240),
-      description: String(item.snippet.description || "").slice(0, 4000),
-      thumbnail_url: item.snippet.thumbnails?.high?.url || item.snippet.thumbnails?.medium?.url || item.snippet.thumbnails?.default?.url || null,
-      category: "تعليم عام",
-      age_group: "3-6",
-      status: "pending",
+    const { data: inserted, error: insertError } = await supabase.rpc("insert_global_educational_video_daily_limited", {
+      p_youtube_video_id: item.id.videoId,
+      p_title: String(item.snippet.title),
+      p_description: String(item.snippet.description || ""),
+      p_thumbnail_url: item.snippet.thumbnails?.high?.url || item.snippet.thumbnails?.medium?.url || item.snippet.thumbnails?.default?.url || null,
+      p_category: "تعليم عام",
+      p_age_group: "3-6",
     });
-    if (!error) added += 1;
+    if (insertError) {
+      console.error("Scheduled YouTube sync insert failed:", insertError.message);
+      insertErrors.push("تعذر حفظ أحد الفيديوهات في قاعدة البيانات.");
+    } else if (inserted) {
+      added += 1;
+    } else {
+      skipped += 1;
+    }
   }
 
-  return NextResponse.json({ added, dailyLimit: 10, pendingApproval: true });
+  return NextResponse.json({ added, skipped, dailyLimit: 10, pendingApproval: true, insertErrors });
 }

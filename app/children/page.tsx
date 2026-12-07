@@ -84,7 +84,7 @@ export default function ChildrenPage() {
         .select("child_id,classroom_id,classrooms(name)")
         .eq("tenant_id", membership.tenant_id)
         .eq("status", "active")
-        .or(`end_date.is.null,end_date.gte.${today}`);
+        .or(`end_date.is.null,end_date.gte.${today}`).lte("start_date", today);
 
       if (enrollmentError) {
         setError((old) => [old, enrollmentError.message].filter(Boolean).join(" · "));

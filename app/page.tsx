@@ -54,7 +54,7 @@ export default function Home() {
     finally { setLoading(false); }
   }
   useEffect(()=>{void load();},[]);
-  const canManageStaff = role === "nursery_admin" || role === "platform_admin";
+  const canManageStaff = role === "nursery_admin";
   const cards=[
     {label:"الأطفال المسجلون",value:summary.children,icon:Baby,href:"/children",note:"ملفات الأطفال"},
     {label:"الفصول الدراسية",value:summary.classrooms,icon:GraduationCap,href:"/classrooms",note:"الفصول والمجموعات"},

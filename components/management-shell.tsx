@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { LayoutDashboard, GraduationCap, BookOpen, ChevronLeft, Baby, UserRoundCog, CalendarDays, Heart, Star, FileText, ClipboardList, LogOut, LoaderCircle, Images, ShieldCheck, Film } from "lucide-react";
+import { LayoutDashboard, GraduationCap, BookOpen, ChevronLeft, Baby, UserRoundCog, CalendarDays, Heart, Star, FileText, ClipboardList, LogOut, LoaderCircle, Images, ShieldCheck, Film, Megaphone } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 
 export default function ManagementShell({ title, subtitle, children }: { title: string; subtitle: string; children: React.ReactNode }) {
@@ -80,6 +80,7 @@ export default function ManagementShell({ title, subtitle, children }: { title: 
     {accessLoaded && canViewVideos && <Link className="nav-item" href="/educational-videos"><Film size={18}/><span>الفيديوهات التعليمية</span></Link>}
     {accessLoaded && (isAcademic || isTeacher) && <Link className="nav-item" href="/curriculum"><BookOpen size={18}/><span>المناهج والكتب</span></Link>}
     {accessLoaded && (isAcademic || isTeacher) && <Link className="nav-item" href="/assessments"><Star size={18}/><span>التقييمات</span></Link>}
+    {accessLoaded && (isAcademic || isTeacher || (isPlatformAdmin && hasTenantMembership)) && <Link className="nav-item" href="/announcements"><Megaphone size={18}/><span>إعلانات الحضانة</span></Link>}
     {accessLoaded && (isAcademic || isTeacher) && <Link className="nav-item" href="/reports"><FileText size={18}/><span>تقارير التقدم</span></Link>}
     {accessLoaded && isParent && <Link className="nav-item" href="/portal"><Heart size={18}/><span>بوابة ولي الأمر</span></Link>}
   </nav></aside><section className="main-area"><header className="topbar"><div className="breadcrumbs"><Link href="/">روضة</Link><ChevronLeft size={14}/><b>{title}</b></div><div style={{display:"flex",alignItems:"center",gap:12}}><span className="demo-pill">{isParent ? "بوابة الأسرة" : isPlatformAdmin ? "إدارة المنصة" : "إدارة الحضانة"}</span><button type="button" onClick={handleSignOut} disabled={signingOut} className="outline-btn" style={{display:"inline-flex",alignItems:"center",gap:7}}>{signingOut ? <LoaderCircle size={16} className="animate-spin"/> : <LogOut size={16}/>} {signingOut ? "جارٍ الخروج..." : "تسجيل الخروج"}</button></div></header><div className="content"><div className="welcome-row"><div><div className="eyebrow">إدارة الحضانة</div><h1>{title}</h1><p>{subtitle}</p></div></div>{children}<footer>© 2026 روضة RAWDA <span>نسخة تجريبية</span></footer></div></section></main>;

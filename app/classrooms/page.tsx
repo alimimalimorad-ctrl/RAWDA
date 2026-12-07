@@ -59,11 +59,13 @@ export default function ClassroomsPage() {
 
     if (list.length) {
       const ids = list.map((classroom) => classroom.id);
+      const today = new Date().toLocaleDateString("en-CA");
       const { data: enrollmentRows, error: enrollmentError } = await supabase
         .from("enrollments")
         .select("classroom_id")
         .eq("tenant_id", membership.tenant_id)
         .eq("status", "active")
+        .or(`end_date.is.null,end_date.gte.${today}`)
         .in("classroom_id", ids);
       if (enrollmentError) setError((old) => [old, enrollmentError.message].filter(Boolean).join(" · "));
       const map: Record<string, number> = {};

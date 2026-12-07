@@ -72,7 +72,7 @@ export default function ManagementShell({ title, subtitle, children }: { title: 
     {accessLoaded && (isAcademic || isTeacher) && <Link className="nav-item" href="/children"><Baby size={18}/><span>الأطفال وأولياء الأمور</span></Link>}
     {accessLoaded && (isAcademic || isTeacher) && <Link className="nav-item" href="/classrooms"><GraduationCap size={18}/><span>الفصول</span></Link>}
     {accessLoaded && (isAcademic || isTeacher) && <Link className="nav-item" href="/attendance"><CalendarDays size={18}/><span>الحضور والغياب</span></Link>}
-    {accessLoaded && (isNurseryAdmin || isPlatformAdmin) && <Link className="nav-item" href="/staff"><UserRoundCog size={18}/><span>المعلمات وأولياء الأمور</span></Link>}
+    {accessLoaded && isNurseryAdmin && <Link className="nav-item" href="/staff"><UserRoundCog size={18}/><span>المعلمات وأولياء الأمور</span></Link>}
     {accessLoaded && (isNurseryAdmin || isPlatformAdmin) && <Link className="nav-item" href="/parent-requests"><ClipboardList size={18}/><span>طلبات ربط ولي الأمر</span></Link>}
     {accessLoaded && isPlatformAdmin && <Link className="nav-item" href="/platform-admin"><Building2 size={18}/><span>لوحة إدارة المنصة</span></Link>}
     {accessLoaded && isPlatformAdmin && <Link className="nav-item" href="/platform-parent-approvals"><ShieldCheck size={18}/><span>اعتماد أولياء الأمور</span></Link>}

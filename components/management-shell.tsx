@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { LayoutDashboard, GraduationCap, BookOpen, ChevronLeft, Baby, UserRoundCog, CalendarDays, Heart, Star, FileText, ClipboardList, LogOut, LoaderCircle, Images, ShieldCheck, Film, Megaphone } from "lucide-react";
+import { LayoutDashboard, Building2, GraduationCap, BookOpen, ChevronLeft, Baby, UserRoundCog, CalendarDays, Heart, Star, FileText, ClipboardList, LogOut, LoaderCircle, Images, ShieldCheck, Film, Megaphone } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 
 export default function ManagementShell({ title, subtitle, children }: { title: string; subtitle: string; children: React.ReactNode }) {
@@ -74,6 +74,7 @@ export default function ManagementShell({ title, subtitle, children }: { title: 
     {accessLoaded && (isAcademic || isTeacher) && <Link className="nav-item" href="/attendance"><CalendarDays size={18}/><span>الحضور والغياب</span></Link>}
     {accessLoaded && (isNurseryAdmin || isPlatformAdmin) && <Link className="nav-item" href="/staff"><UserRoundCog size={18}/><span>المعلمات وأولياء الأمور</span></Link>}
     {accessLoaded && (isNurseryAdmin || isPlatformAdmin) && <Link className="nav-item" href="/parent-requests"><ClipboardList size={18}/><span>طلبات ربط ولي الأمر</span></Link>}
+    {accessLoaded && isPlatformAdmin && <Link className="nav-item" href="/platform-admin"><Building2 size={18}/><span>لوحة إدارة المنصة</span></Link>}
     {accessLoaded && isPlatformAdmin && <Link className="nav-item" href="/platform-parent-approvals"><ShieldCheck size={18}/><span>اعتماد أولياء الأمور</span></Link>}
     {accessLoaded && isPlatformAdmin && <Link className="nav-item" href="/platform-parent-qr"><ShieldCheck size={18}/><span>باركود التسجيل</span></Link>}
     {accessLoaded && canViewMedia && <Link className="nav-item" href="/media"><Images size={18}/><span>الصور والفيديوهات</span></Link>}

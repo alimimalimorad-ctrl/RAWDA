@@ -23,11 +23,20 @@ export default function Home() {
       const supabase=createClient();
       const {data:{user},error:authError}=await supabase.auth.getUser();
       if(authError||!user){router.replace("/login");return;}
-      const {data:memberships,error:membershipError}=await supabase.from("memberships").select("tenant_id,role").eq("user_id",user.id).eq("is_active",true).order("created_at",{ascending:true}).limit(1);
+      const {data:memberships,error:membershipError}=await supabase.from("memberships").select("tenant_id,role").eq("user_id",user.id).eq("is_active",true).order("created_at",{ascending:true});
       if(membershipError)throw membershipError;
-      const membership=memberships?.[0];
-      if(!membership){router.replace("/onboarding");return;}
+      const membership=memberships?.find(item=>item.role==="nursery_admin")
+        || memberships?.find(item=>item.role==="academic_supervisor")
+        || memberships?.find(item=>item.role==="teacher")
+        || memberships?.find(item=>item.role==="platform_admin")
+        || memberships?.find(item=>item.role==="parent");
+      if(!membership){
+        const {data:isPlatformAdmin}=await supabase.rpc("is_platform_admin");
+        router.replace(isPlatformAdmin?"/platform-admin":"/onboarding");
+        return;
+      }
       if(membership.role==="parent"){router.replace("/portal");return;}
+      if(membership.role==="platform_admin"){router.replace("/platform-admin");return;}
       setRole(membership.role);
       const [{data:tenant,error:tenantError},children,rooms,teachers,attendance]=await Promise.all([
         supabase.from("tenants").select("name,slug").eq("id",membership.tenant_id).maybeSingle(),

@@ -35,7 +35,7 @@ export default function StaffPage() {
     const { data: auth } = await supabase.auth.getUser();
     if (!auth.user) { setError("يرجى تسجيل الدخول أولاً."); setLoading(false); return; }
     const { data: membership, error: mErr } = await supabase.from("memberships").select("tenant_id").eq("user_id", auth.user.id).eq("is_active", true).eq("role", "nursery_admin").limit(1).maybeSingle();
-    if (mErr || !membership) { setError("هذه الصفحة متاحة لمدير الحضانة بعد إكمال إعداد الحضانة."); setLoading(false); return; }
+    if (mErr || !membership) { setError("هذه الصفحة متاحة لمدير الحضانة فقط."); setLoading(false); return; }
     const tenantId = membership.tenant_id; setTenant(tenantId);
     const [t, p, r, c] = await Promise.all([
       supabase.from("teachers").select("id,user_id,employment_status,profiles(full_name,email,phone),classroom_teachers(classroom_id,classrooms(name))").eq("tenant_id", tenantId).order("id"),
@@ -86,7 +86,7 @@ export default function StaffPage() {
       <div className="staff-tabs"><button className={mode === "teacher" ? "staff-tab active" : "staff-tab"} onClick={() => { setMode("teacher"); setSearch(""); }}>المعلمات ({teachers.length})</button><button className={mode === "parent" ? "staff-tab active" : "staff-tab"} onClick={() => { setMode("parent"); setSearch(""); }}>أولياء الأمور ({guardians.length})</button></div>
       <div className="search-line"><Search size={16}/><input value={search} onChange={e => setSearch(e.target.value)} placeholder="ابحث بالاسم أو البريد أو اسم الطفل"/></div>
       {loading ? <p className="empty-state">جارٍ تحميل البيانات...</p> : mode === "teacher" ? filteredTeachers.length === 0 ? <p className="empty-state"><GraduationCap size={22}/> لا توجد معلمات مرتبطة بعد.</p> :
-        <div className="staff-list">{filteredTeachers.map(t => <article className="staff-card" key={t.id}><div className="staff-avatar"><GraduationCap size={19}/></div><div className="staff-info"><b>{t.profile?.full_name || "معلمة بدون اسم"}</b><span>{t.profile?.email || "لا يوجد بريد مسجل"}</span><small>{t.rooms.length ? `الفصول: ${t.rooms.join("، ")}` : "لم يتم إسناد فصل بعد"}</small></div><span className="status status-on">نشطة</span></article>)}</div>
+        <div className="staff-list">{filteredTeachers.map(t => <article className="staff-card" key={t.id}><div className="staff-avatar"><GraduationCap size={19}/></div><div className="staff-info"><b>{t.profile?.full_name || "معلمة بدون اسم"}</b><span>{t.profile?.email || "لا يوجد بريد مسجل"}</span><small>{t.rooms.length ? `الفصول: ${t.rooms.join("، ")}` : "لم يتم إسناد فصل بعد"}</small></div><span className={`status ${t.employment_status === "active" ? "status-on" : "status-off"}`}>{t.employment_status === "active" ? "نشطة" : "غير نشطة"}</span></article>)}</div>
         : filteredParents.length === 0 ? <p className="empty-state"><UserRound size={22}/> لا توجد روابط لأولياء الأمور بعد.</p> :
         <div className="table-wrap"><table><thead><tr><th>ولي الأمر</th><th>البريد الإلكتروني</th><th>الطفل</th><th>صلة القرابة</th></tr></thead><tbody>{filteredParents.map((p, i) => <tr key={`${p.parent_user_id}-${p.child_id}-${i}`}><td><b>{p.profile?.full_name || "ولي أمر"}</b></td><td>{p.profile?.email || "—"}</td><td>{p.child?.full_name || "—"} <span className="code-chip">{p.child?.child_code || ""}</span></td><td>{p.relationship}</td></tr>)}</tbody></table></div>}
       <div className="staff-footnote"><RefreshCw size={14}/> تتحدث القائمة بعد كل عملية ربط ناجحة.</div>

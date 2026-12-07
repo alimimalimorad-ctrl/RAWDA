@@ -23,11 +23,20 @@ export default function Home() {
       const supabase=createClient();
       const {data:{user},error:authError}=await supabase.auth.getUser();
       if(authError||!user){router.replace("/login");return;}
-      const {data:memberships,error:membershipError}=await supabase.from("memberships").select("tenant_id,role").eq("user_id",user.id).eq("is_active",true).order("created_at",{ascending:true}).limit(1);
+      const {data:memberships,error:membershipError}=await supabase.from("memberships").select("tenant_id,role").eq("user_id",user.id).eq("is_active",true).order("created_at",{ascending:true});
       if(membershipError)throw membershipError;
-      const membership=memberships?.[0];
-      if(!membership){router.replace("/onboarding");return;}
+      const membership=memberships?.find(item=>item.role==="nursery_admin")
+        || memberships?.find(item=>item.role==="academic_supervisor")
+        || memberships?.find(item=>item.role==="teacher")
+        || memberships?.find(item=>item.role==="platform_admin")
+        || memberships?.find(item=>item.role==="parent");
+      if(!membership){
+        const {data:isPlatformAdmin}=await supabase.rpc("is_platform_admin");
+        router.replace(isPlatformAdmin?"/platform-admin":"/onboarding");
+        return;
+      }
       if(membership.role==="parent"){router.replace("/portal");return;}
+      if(membership.role==="platform_admin"){router.replace("/platform-admin");return;}
       setRole(membership.role);
       const [{data:tenant,error:tenantError},children,rooms,teachers,attendance]=await Promise.all([
         supabase.from("tenants").select("name,slug").eq("id",membership.tenant_id).maybeSingle(),
@@ -45,10 +54,11 @@ export default function Home() {
     finally { setLoading(false); }
   }
   useEffect(()=>{void load();},[]);
+  const canManageStaff = role === "nursery_admin";
   const cards=[
     {label:"الأطفال المسجلون",value:summary.children,icon:Baby,href:"/children",note:"ملفات الأطفال"},
     {label:"الفصول الدراسية",value:summary.classrooms,icon:GraduationCap,href:"/classrooms",note:"الفصول والمجموعات"},
-    {label:"المعلمات",value:summary.teachers,icon:Users,href:"/staff",note:"فريق الحضانة"},
+    ...(canManageStaff ? [{label:"المعلمات",value:summary.teachers,icon:Users,href:"/staff",note:"فريق الحضانة"}] : []),
     {label:"سجلات حضور اليوم",value:summary.attendance,icon:CalendarCheck,href:"/attendance",note:"الحضور والغياب"}
   ];
   return <ManagementShell title="لوحة التحكم" subtitle={`مرحباً بك في ${name}، هذه مؤشرات مباشرة من قاعدة بيانات الحضانة.`}>
@@ -65,10 +75,10 @@ export default function Home() {
     <div className="stats-grid">{cards.map((card,index)=>{const Icon=card.icon;return <Link className="stat-card" href={card.href} key={card.label} style={{textDecoration:"none",color:"inherit"}}><div className={`stat-icon tone-${index}`}><Icon size={20}/></div><div className="stat-label">{card.label}</div><div className="stat-bottom"><strong>{loading?"—":card.value}</strong></div><div className="stat-foot">{card.note}</div></Link>;})}</div>
     <div className="two-col">
       <section className="panel"><div className="panel-head"><div><h2>إدارة الحضانة</h2><p>انتقل مباشرة إلى القسم المطلوب</p></div></div><div className="simple-list">
-        <Link href="/children"><Baby size={18}/> ملفات الأطفال والتسجيل</Link><Link href="/attendance"><CalendarCheck size={18}/> الحضور والغياب اليومي</Link><Link href="/staff"><Users size={18}/> المعلمات وأولياء الأمور</Link><Link href="/classrooms"><GraduationCap size={18}/> الفصول وتوزيع الأطفال</Link>
+        <Link href="/children"><Baby size={18}/> ملفات الأطفال والتسجيل</Link><Link href="/attendance"><CalendarCheck size={18}/> الحضور والغياب اليومي</Link>{canManageStaff&&<Link href="/staff"><Users size={18}/> المعلمات وأولياء الأمور</Link>}<Link href="/classrooms"><GraduationCap size={18}/> الفصول وتوزيع الأطفال</Link>
       </div></section>
       <section className="panel"><div className="panel-head"><div><h2>التعليم والمتابعة</h2><p>المناهج وقياس تقدم الطفل</p></div></div><div className="simple-list">
-        <Link href="/curriculum"><BookOpen size={18}/> المناهج والكتب</Link><Link href="/assessments"><Star size={18}/> التقييمات والمهارات</Link><Link href="/reports"><ClipboardList size={18}/> تقارير تقدم الأطفال</Link><Link href="/portal"><Users size={18}/> بوابة ولي الأمر</Link>
+        <Link href="/curriculum"><BookOpen size={18}/> المناهج والكتب</Link><Link href="/assessments"><Star size={18}/> التقييمات والمهارات</Link><Link href="/reports"><ClipboardList size={18}/> تقارير تقدم الأطفال</Link><Link href="/announcements"><ClipboardList size={18}/> إعلانات الحضانة</Link>
       </div></section>
     </div>
     <p className="stat-foot" style={{marginTop:18}}>الصلاحيات تُطبّق من قاعدة البيانات عبر RLS. دور الحساب: {role||"—"}.</p>

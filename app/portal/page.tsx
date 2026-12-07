@@ -22,7 +22,7 @@ export default function ParentPortal(){
  async function loadChild(id:string){const child=children.find(c=>c.id===id);if(!child)return;setError("");
   const [{data:a,error:ae},{data:en,error:ee},{data:as,error:ase},{data:an,error:ane}]=await Promise.all([
    supabase.from("attendance").select("id,attendance_date,status,note").eq("child_id",id).eq("tenant_id",child.tenant_id).order("attendance_date",{ascending:false}).limit(20),
-   supabase.from("enrollments").select("classroom_id,classrooms(id,name)").eq("child_id",id).eq("tenant_id",child.tenant_id).eq("status","active").is("end_date",null),
+   supabase.from("enrollments").select("classroom_id,classrooms(id,name)").eq("child_id",id).eq("tenant_id",child.tenant_id).eq("status","active").or(`end_date.is.null,end_date.gte.${new Date().toLocaleDateString("en-CA")}`).lte("start_date",new Date().toLocaleDateString("en-CA")),
    supabase.from("assessments").select("id,observed_on,level,observation,skills(name)").eq("child_id",id).eq("tenant_id",child.tenant_id).order("observed_on",{ascending:false}).limit(20),
    supabase.from("announcements").select("id,title,body,published_at").eq("tenant_id",child.tenant_id).not("published_at","is",null).order("published_at",{ascending:false}).limit(10)
   ]);

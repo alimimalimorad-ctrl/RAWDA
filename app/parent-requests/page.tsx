@@ -32,9 +32,9 @@ export default function ParentRequestsPage() {
     }
     const { data: membership, error: membershipError } = await supabase
       .from("memberships").select("tenant_id").eq("user_id", auth.user.id)
-      .eq("is_active", true).eq("role", "nursery_admin").limit(1).maybeSingle();
+      .eq("is_active", true).in("role", ["nursery_admin", "platform_admin"]).limit(1).maybeSingle();
     if (membershipError || !membership) {
-      setError("هذه الصفحة متاحة لمدير الحضانة فقط.");
+      setError("هذه الصفحة متاحة لمدير الحضانة أو إدارة المنصة.");
       setLoading(false);
       return;
     }

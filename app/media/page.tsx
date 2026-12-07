@@ -55,7 +55,7 @@ export default function MediaPage() {
   const [notice, setNotice] = useState("");
 
   const isParent = role === "parent";
-  const canUpload = role === "nursery_admin" || role === "academic_supervisor" || role === "teacher";
+  const canUpload = role === "platform_admin" || role === "nursery_admin" || role === "academic_supervisor" || role === "teacher";
   const canDeleteAll = role === "nursery_admin" || role === "academic_supervisor" || role === "platform_admin";
 
   async function load() {

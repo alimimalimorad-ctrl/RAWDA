@@ -1,0 +1,21 @@
+{
+  "id": "/",
+  "name": "روضة | RAWDA",
+  "short_name": "روضة",
+  "description": "منصة روضة لإدارة الحضانات ومتابعة الأطفال",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f7faf7",
+  "theme_color": "#247a4b",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

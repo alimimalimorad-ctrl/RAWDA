@@ -20,7 +20,7 @@ export default function AttendancePage(){
  async function init(){
   setLoading(true);setError("");
   const {data:u}=await supabase.auth.getUser(); if(!u.user){setError("يرجى تسجيل الدخول أولاً.");setLoading(false);return;}
-  const {data:m,error:me}=await supabase.from("memberships").select("tenant_id,role").eq("user_id",u.user.id).eq("is_active",true).in("role",["nursery_admin","academic_supervisor","teacher"]).limit(1).maybeSingle();
+  const {data:m,error:me}=await supabase.from("memberships").select("tenant_id,role").eq("user_id",u.user.id).eq("is_active",true).in("role",["nursery_admin","academic_supervisor","teacher","platform_admin"]).limit(1).maybeSingle();
   if(me||!m){setError("لا يوجد حساب موظف مرتبط بحضانة.");setLoading(false);return;}
   setTenant(m.tenant_id);setRole(m.role);
   let roomQuery=supabase.from("classrooms").select("id,name").eq("tenant_id",m.tenant_id).order("name");

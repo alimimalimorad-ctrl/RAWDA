@@ -66,6 +66,7 @@ export default function ClassroomsPage() {
         .eq("tenant_id", membership.tenant_id)
         .eq("status", "active")
         .or(`end_date.is.null,end_date.gte.${today}`)
+        .lte("start_date", today)
         .in("classroom_id", ids);
       if (enrollmentError) setError((old) => [old, enrollmentError.message].filter(Boolean).join(" · "));
       const map: Record<string, number> = {};

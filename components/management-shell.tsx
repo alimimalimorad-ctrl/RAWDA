@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { LayoutDashboard, Users, GraduationCap, BookOpen, ChevronLeft, Baby, UserRoundCog, CalendarDays, Heart, Star, FileText, ClipboardList, LogOut, LoaderCircle, Images, ShieldCheck, Film, Megaphone } from "lucide-react";
+import { LayoutDashboard, GraduationCap, BookOpen, ChevronLeft, Baby, UserRoundCog, CalendarDays, Heart, Star, FileText, ClipboardList, LogOut, LoaderCircle, Images, ShieldCheck, Film } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 
 export default function ManagementShell({ title, subtitle, children }: { title: string; subtitle: string; children: React.ReactNode }) {
@@ -12,6 +12,7 @@ export default function ManagementShell({ title, subtitle, children }: { title: 
   const [role, setRole] = useState("");
   const [isPlatformAdmin, setIsPlatformAdmin] = useState(false);
   const [accessLoaded, setAccessLoaded] = useState(false);
+  const [hasTenantMembership, setHasTenantMembership] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -28,20 +29,21 @@ export default function ManagementShell({ title, subtitle, children }: { title: 
       ]);
       const roles = (memberships || []).map((item) => item.role);
       const admin = platformAdmin === true || roles.includes("platform_admin");
-      const primaryRole = admin
-        ? "platform_admin"
-        : roles.includes("nursery_admin")
-          ? "nursery_admin"
-          : roles.includes("academic_supervisor")
-            ? "academic_supervisor"
-            : roles.includes("teacher")
-              ? "teacher"
-              : roles.includes("parent")
-                ? "parent"
+      const primaryRole = roles.includes("nursery_admin")
+        ? "nursery_admin"
+        : roles.includes("academic_supervisor")
+          ? "academic_supervisor"
+          : roles.includes("teacher")
+            ? "teacher"
+            : roles.includes("parent")
+              ? "parent"
+              : admin
+                ? "platform_admin"
                 : "";
       if (active) {
         setRole(primaryRole);
         setIsPlatformAdmin(admin);
+        setHasTenantMembership(roles.length > 0);
         setAccessLoaded(true);
       }
     }
@@ -59,14 +61,14 @@ export default function ManagementShell({ title, subtitle, children }: { title: 
   }
 
   const isNurseryAdmin = role === "nursery_admin";
-  const isAcademic = isNurseryAdmin || role === "academic_supervisor" || isPlatformAdmin;
+  const isAcademic = isNurseryAdmin || role === "academic_supervisor";
   const isTeacher = role === "teacher";
   const isParent = role === "parent";
-  const canViewMedia = isAcademic || isTeacher || isParent;
+  const canViewMedia = isAcademic || isTeacher || isParent || (isPlatformAdmin && hasTenantMembership);
   const canViewVideos = canViewMedia;
 
   return <main className="app-shell"><aside className="sidebar"><Link href="/" className="brand"><div className="brand-mark">ر</div><div><div className="brand-name">روضة</div><div className="brand-sub">RAWDA PLATFORM</div></div></Link><div className="side-label">القائمة الرئيسية</div><nav>
-    {accessLoaded && !isParent && role && <Link className="nav-item" href="/"><LayoutDashboard size={18}/><span>الرئيسية</span></Link>}
+    {accessLoaded && hasTenantMembership && !isParent && role && <Link className="nav-item" href="/"><LayoutDashboard size={18}/><span>الرئيسية</span></Link>}
     {accessLoaded && (isAcademic || isTeacher) && <Link className="nav-item" href="/children"><Baby size={18}/><span>الأطفال وأولياء الأمور</span></Link>}
     {accessLoaded && (isAcademic || isTeacher) && <Link className="nav-item" href="/classrooms"><GraduationCap size={18}/><span>الفصول</span></Link>}
     {accessLoaded && (isAcademic || isTeacher) && <Link className="nav-item" href="/attendance"><CalendarDays size={18}/><span>الحضور والغياب</span></Link>}

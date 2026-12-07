@@ -178,6 +178,7 @@ export default function ChildrenPage() {
       .eq("child_id", childId)
       .eq("status", "active")
       .or(`end_date.is.null,end_date.gte.${today}`)
+      .lte("start_date", today)
       .limit(1)
       .maybeSingle();
 

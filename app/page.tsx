@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Baby, GraduationCap, Users, CalendarCheck, BookOpen, Star, ClipboardList, RefreshCw, CheckCircle2, Copy } from "lucide-react";
@@ -16,6 +16,9 @@ export default function Home() {
   const [copied,setCopied]=useState(false);
   const [summary,setSummary]=useState<Summary>({children:0,classrooms:0,teachers:0,attendance:0});
   const [loading,setLoading]=useState(true),[error,setError]=useState(""),[role,setRole]=useState("");
+  const [introDone,setIntroDone]=useState(false);
+  const [needsPlay,setNeedsPlay]=useState(false);
+  const introVideo=useRef<HTMLVideoElement|null>(null);
 
   async function load() {
     setLoading(true); setError("");
@@ -44,14 +47,23 @@ export default function Home() {
     } catch(e) { setError(e instanceof Error?e.message:"تعذر تحميل لوحة التحكم."); }
     finally { setLoading(false); }
   }
-  useEffect(()=>{void load();},[]);
+  useEffect(()=>{
+    if (window.sessionStorage.getItem("rawda-intro-seen") === "1") { setIntroDone(true); return; }
+    const video=introVideo.current;
+    if (!video) return;
+    video.muted=false;
+    const attempt=video.play();
+    if (attempt) attempt.catch(()=>setNeedsPlay(true));
+  },[]);
+  useEffect(()=>{if(introDone) void load();},[introDone]);
+  function finishIntro(){window.sessionStorage.setItem("rawda-intro-seen","1");setIntroDone(true);}
   const cards=[
     {label:"الأطفال المسجلون",value:summary.children,icon:Baby,href:"/children",note:"ملفات الأطفال"},
     {label:"الفصول الدراسية",value:summary.classrooms,icon:GraduationCap,href:"/classrooms",note:"الفصول والمجموعات"},
     {label:"المعلمات",value:summary.teachers,icon:Users,href:"/staff",note:"فريق الحضانة"},
     {label:"سجلات حضور اليوم",value:summary.attendance,icon:CalendarCheck,href:"/attendance",note:"الحضور والغياب"}
   ];
-  return <ManagementShell title="لوحة التحكم" subtitle={`مرحباً بك في ${name}، هذه مؤشرات مباشرة من قاعدة بيانات الحضانة.`}>
+  return <><ManagementShell title="لوحة التحكم" subtitle={`مرحباً بك في ${name}، هذه مؤشرات مباشرة من قاعدة بيانات الحضانة.`}>
     <div className="notice"><div className="notice-icon"><CheckCircle2 size={19}/></div><div><b>قاعدة البيانات متصلة</b><p>الأرقام التالية تُقرأ مباشرة من سجلات حضانتك، ولا تُستخدم بيانات تجريبية.</p></div></div>
     {error&&<p className="form-error">{error}</p>}
     <section className="panel" style={{marginTop:18}}>
@@ -72,5 +84,5 @@ export default function Home() {
       </div></section>
     </div>
     <p className="stat-foot" style={{marginTop:18}}>الصلاحيات تُطبّق من قاعدة البيانات عبر RLS. دور الحساب: {role||"—"}.</p>
-  </ManagementShell>;
+  </ManagementShell>{!introDone&&<div style={{position:"fixed",inset:0,zIndex:9999,background:"#10251b",display:"grid",placeItems:"center",padding:20}}><div style={{width:"min(100%,1100px)",textAlign:"center",color:"#fff"}}><div style={{position:"relative",overflow:"hidden",borderRadius:24,boxShadow:"0 24px 80px #0008",aspectRatio:"16/9",background:"#173a29"}}><video ref={introVideo} autoPlay playsInline preload="auto" onEnded={finishIntro} onError={finishIntro} style={{width:"100%",height:"100%",objectFit:"cover"}}><source src="https://videos.pexels.com/video-files/8160138/8160138-uhd_2560_1440_25fps.mp4" type="video/mp4"/></video><div style={{position:"absolute",inset:0,display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",background:"linear-gradient(180deg,#06160a33,#06160a99)",padding:20}}><div style={{fontSize:"clamp(34px,7vw,76px)",fontWeight:900,textShadow:"0 3px 20px #0008"}}>روضة</div><div style={{fontSize:"clamp(17px,3vw,30px)",fontWeight:700,textShadow:"0 2px 12px #000"}}>نرعى اليوم، ونبني المستقبل</div>{needsPlay&&<button type="button" onClick={()=>{const v=introVideo.current;if(v){v.muted=false;void v.play().then(()=>setNeedsPlay(false)).catch(()=>setNeedsPlay(true));}}} style={{marginTop:24,border:0,borderRadius:999,padding:"13px 26px",background:"#fff",color:"#174b30",fontWeight:800,cursor:"pointer"}}>تشغيل المقدمة بالصوت</button>}</div></div><button type="button" onClick={finishIntro} style={{marginTop:16,border:"1px solid #ffffff88",borderRadius:999,padding:"10px 22px",background:"transparent",color:"#fff",cursor:"pointer"}}>تخطي المقدمة</button></div></div>}</>;
 }
